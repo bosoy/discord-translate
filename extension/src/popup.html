@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 280px; margin: 0; padding: 14px; font: 13px/1.45 system-ui, "Segoe UI", Arial, sans-serif; background: #2b2d31; color: #dbdee1; }
+  h1 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  label { display: block; margin: 10px 0 4px; color: #b5bac1; }
+  select { width: 100%; box-sizing: border-box; padding: 6px; background: #1e1f22; color: #dbdee1; border: 1px solid #4e5058; border-radius: 4px; font: inherit; }
+  input[type=checkbox] { width: 16px; height: 16px; }
+  .hint { color: #949ba4; font-size: 11px; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <h1>Перевод Discord</h1>
+  <div class="row">
+    <input type="checkbox" id="enabled">
+    <label for="enabled" style="margin:0; color:#dbdee1;">Включить перевод</label>
+  </div>
+  <label for="lang">Переводить на</label>
+  <select id="lang"></select>
+  <div class="hint">Работает на discord.com в этом браузере автоматически. Текст сообщений отправляется в Google Переводчик.</div>
+  <script src="popup.js"></script>
+</body>
+</html>

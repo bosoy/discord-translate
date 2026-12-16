@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord Web Translate — бесплатный перевод сообщений Discord</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #1e1f22; color: #dbdee1; font: 16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 48px 20px 60px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  .sub { color: #b5bac1; margin: 0 0 28px; }
+  .card { background: #2b2d31; border: 1px solid #3f4147; border-radius: 10px; padding: 18px 20px; margin: 14px 0; }
+  .card h2 { font-size: 18px; margin: 0 0 10px; }
+  .btn { display: inline-block; background: #5865f2; color: #fff; text-decoration: none; padding: 11px 18px; border-radius: 8px; font-weight: 600; margin: 6px 8px 6px 0; }
+  .btn:hover { background: #4752c4; }
+  .btn.gray { background: #4e5058; }
+  .btn.gray:hover { background: #404249; }
+  ol { margin: 8px 0 0 20px; padding: 0; }
+  li { margin: 4px 0; }
+  code { background: #1e1f22; padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  .muted { color: #949ba4; font-size: 13px; }
+  a { color: #00a8fc; }
+  footer { margin-top: 34px; color: #949ba4; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Discord Web Translate</h1>
+  <p class="sub">Бесплатный перевод сообщений Discord Web прямо в ленте. Без подписки, без аккаунта.</p>
+
+  <div class="card">
+    <h2>Установка за 2 клика (Chrome, Edge, Opera, Яндекс Браузер, Firefox)</h2>
+    <ol>
+      <li><a class="btn" id="tm" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">1. Поставить Tampermonkey</a>
+        <span class="muted">(в Firefox — <a href="https://addons.mozilla.org/firefox/addon/tampermonkey/" target="_blank" rel="noopener">здесь</a>)</span></li>
+      <li><a class="btn" href="https://raw.githubusercontent.com/bosoy/discord-translate/main/userscript/discord-translate.user.js" target="_blank" rel="noopener">2. Установить перевод</a>
+        <span class="muted">— откроется страница Tampermonkey с кнопкой «Установить»</span></li>
+    </ol>
+    <p class="muted" style="margin:12px 0 0">Откройте <code>discord.com</code> — переводы появятся под сообщениями. Язык перевода: иконка Tampermonkey на вкладке Discord → «Язык перевода…». Вкл/выкл: <code>Ctrl+Alt+T</code>.</p>
+  </div>
+
+  <div class="card">
+    <h2>Расширение для браузера</h2>
+    <a class="btn gray" href="https://github.com/bosoy/discord-translate/releases/latest" target="_blank" rel="noopener">Скачать zip (Chrome / Firefox)</a>
+    <p class="muted" style="margin:10px 0 0">В расширении язык выбирается в меню значка (44 языка) и есть переключатель «Включить перевод».</p>
+  </div>
+
+  <footer>
+    <a href="https://github.com/bosoy/discord-translate">Исходники на GitHub</a> · <a href="privacy.html">Приватность</a> · MIT
+  </footer>
+</div>
+</body>
+</html>

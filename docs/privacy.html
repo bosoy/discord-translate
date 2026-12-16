@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord Web Translate — Приватность</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #1e1f22; color: #dbdee1; font: 16px/1.55 system-ui, "Segoe UI", Arial, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 44px 20px 60px; }
+  h1 { font-size: 26px; }
+  h2 { font-size: 19px; margin-top: 28px; }
+  a { color: #00a8fc; }
+  code { background: #2b2d31; padding: 1px 5px; border-radius: 4px; }
+  .muted { color: #949ba4; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Политика приватности — Discord Web Translate</h1>
+  <p class="muted">Обновлено: 16 декабря 2026 г.</p>
+
+  <h2>Что делает расширение (и userscript)</h2>
+  <p>Переводит текст сообщений в веб-версии Discord и показывает перевод под оригиналом.</p>
+
+  <h2>Какие данные передаются</h2>
+  <ul>
+    <li><b>Текст сообщений</b>, видимых в открытом канале Discord, отправляется на сервис Google Переводчик (<code>translate.googleapis.com</code>) для перевода. Это необходимо для работы функции перевода.</li>
+    <li><b>Настройки</b> (выбранный язык перевода, вкл/выкл) хранятся локально в браузере (<code>chrome.storage.local</code>) и никуда не отправляются.</li>
+  </ul>
+
+  <h2>Чего расширение НЕ делает</h2>
+  <ul>
+    <li>Не собирает и не передаёт аналитику, статистику, идентификаторы или данные аккаунта Discord.</li>
+    <li>Не обращается к API Discord, не использует токены, не читает личные сообщения вне открытой страницы.</li>
+    <li>Не содержит рекламы и не передаёт данные третьим лицам, кроме указанного сервиса перевода Google.</li>
+  </ul>
+
+  <h2>Контакты</h2>
+  <p>Вопросы: через <a href="https://github.com/bosoy/discord-translate/issues">GitHub Issues</a>.</p>
+
+  <h2>Privacy Policy (English summary)</h2>
+  <p>The extension translates Discord Web messages by sending the text of visible messages to Google Translate (<code>translate.googleapis.com</code>). Settings are stored locally only. No analytics, no Discord account access, no other data collection.</p>
+
+  <p><a href="index.html">← На главную</a></p>
+</div>
+</body>
+</html>
