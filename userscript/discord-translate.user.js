@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
-// @version      1.3.1
+// @version      1.3.2
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -39,6 +39,7 @@
       if (tag === 'BR') { out += '\n'; return; }
       if (tag === 'IMG') { return; }
       if (tag === 'TIME') { return; }
+      if (typeof n.className === 'string' && /hiddenVisually|timestamp/i.test(n.className)) { return; }
       for (const c of n.childNodes) walk(c);
     };
     walk(el);

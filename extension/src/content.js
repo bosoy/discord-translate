@@ -26,6 +26,7 @@
       if (tag === 'BR') { out += '\n'; return; }
       if (tag === 'IMG') { return; }
       if (tag === 'TIME') { return; }
+      if (typeof n.className === 'string' && /hiddenVisually|timestamp/i.test(n.className)) { return; }
       for (const c of n.childNodes) walk(c);
     };
     walk(el);
