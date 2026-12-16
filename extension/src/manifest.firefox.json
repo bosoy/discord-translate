@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Discord Переводчик",
+  "name": "Discord Web Translate",
   "short_name": "DTranslate",
-  "version": "1.0.0",
-  "description": "Бесплатный перевод сообщений Discord Web. Язык перевода выбирается в меню значка.",
+  "version": "1.0.1",
+  "description": "Free translation of Discord Web messages. Pick the target language in the toolbar menu.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -18,17 +18,25 @@
     }
   },
   "background": {
-    "scripts": ["background.js"]
+    "scripts": [
+      "background.js"
+    ]
   },
-  "permissions": ["storage"],
-  "host_permissions": ["https://translate.googleapis.com/*"],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://translate.googleapis.com/*"
+  ],
   "content_scripts": [
     {
       "matches": [
         "https://discord.com/*",
         "https://*.discord.com/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_start"
     }
   ],
@@ -37,7 +45,10 @@
       "id": "discord-translate@dimon.local",
       "strict_min_version": "115.0",
       "data_collection_permissions": {
-        "required": ["personalCommunications", "websiteContent"]
+        "required": [
+          "personalCommunications",
+          "websiteContent"
+        ]
       }
     }
   }
