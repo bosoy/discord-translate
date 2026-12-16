@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
-// @version      1.3.0
+// @version      1.3.1
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -38,10 +38,13 @@
       if (tag === 'PRE') { out += '\n' + n.textContent + '\n'; return; }
       if (tag === 'BR') { out += '\n'; return; }
       if (tag === 'IMG') { return; }
+      if (tag === 'TIME') { return; }
       for (const c of n.childNodes) walk(c);
     };
     walk(el);
-    return out.replace(/\n{3,}/g, '\n\n').trim();
+    let t = out.replace(/\n{3,}/g, '\n\n');
+    t = t.replace(/\s*\(\s*(?:edited|\u0438\u0437\u043c\u0435\u043d\u0435\u043d\u043e)\s*\)[\s\S]*$/i, '');
+    return t.trim();
   }
 
   function flat(t) {
@@ -116,7 +119,7 @@
     st.box = null;
     const srcFlat = g.map(textOf).map(flat).join('\n');
     const outFlat = flat(r.out || '');
-    if (r.src === state.tl || !r.out || !outFlat || outFlat === flat(srcFlat)) return;
+    if (!r.out || !outFlat || outFlat === flat(srcFlat)) return;
     const last = g[g.length - 1];
     const box = document.createElement('div');
     box.className = 'ru-translation-box';
