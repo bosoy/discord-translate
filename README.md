@@ -6,6 +6,8 @@ It understands Discord message groups (several consecutive messages under one he
 
 *[Русский](README.ru.md) · English*
 
+![Discord Web feed with translations](docs/screenshots/01-discord-feed.png)
+
 ## Installation
 
 ### Option 1 — Tampermonkey userscript (Chrome / Edge / Opera / Yandex Browser / Firefox)
