@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
-// @version      1.4.0
+// @version      1.4.1
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -11,6 +11,7 @@
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
 // @connect      translate.googleapis.com
+// @connect      api.mymemory.translated.net
 // ==/UserScript==
 
 (function () {
@@ -283,12 +284,24 @@
     }
   }
 
-  async function myMemoryTranslate(text, from, to) {
-    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from + '|' + to);
-    const res = await fetch(url);
-    const data = await res.json();
-    const t = data && data.responseData && data.responseData.translatedText;
-    return t ? String(t) : '';
+  function myMemoryTranslate(text, from, to) {
+    return new Promise((resolve, reject) => {
+      const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from + '|' + to);
+      GM_xmlhttpRequest({
+        method: 'GET',
+        url,
+        timeout: 15000,
+        onload: (res) => {
+          try {
+            const data = JSON.parse(res.responseText);
+            const t = data && data.responseData && data.responseData.translatedText;
+            resolve(t ? String(t) : '');
+          } catch (e) { reject(e); }
+        },
+        onerror: () => reject(new Error('net')),
+        ontimeout: () => reject(new Error('timeout'))
+      });
+    });
   }
 
   function outLabel(text) {

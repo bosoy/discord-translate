@@ -1,6 +1,20 @@
 // background: performs translation requests for content scripts
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== 'dt-translate' || typeof msg.text !== 'string') return;
+  if (!msg || typeof msg.text !== 'string') return;
+  if (msg.type === 'dt-mymemory') {
+    const from = typeof msg.from === 'string' && msg.from ? msg.from : 'ru';
+    const to = typeof msg.to === 'string' && msg.to ? msg.to : 'en';
+    const murl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(msg.text) +
+      '&langpair=' + encodeURIComponent(from + '|' + to);
+    fetch(murl).then(async (r) => {
+      if (!r.ok) { sendResponse({ error: 'http ' + r.status }); return; }
+      const data = await r.json();
+      const t = data && data.responseData && data.responseData.translatedText;
+      sendResponse({ text: t ? String(t) : '' });
+    }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
+    return true;
+  }
+  if (msg.type !== 'dt-translate') return;
   const tl = typeof msg.tl === 'string' && msg.tl ? msg.tl : 'ru';
   const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
     encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(msg.text);

@@ -260,12 +260,16 @@
     }
   }
 
-  async function myMemoryTranslate(text, from, to) {
-    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from + '|' + to);
-    const res = await fetch(url);
-    const data = await res.json();
-    const t = data && data.responseData && data.responseData.translatedText;
-    return t ? String(t) : '';
+  function myMemoryTranslate(text, from, to) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: 'dt-mymemory', text, from, to }, (resp) => {
+        const err = chrome.runtime.lastError;
+        if (err) { reject(new Error(err.message)); return; }
+        if (!resp) { reject(new Error('no-response')); return; }
+        if (resp.error) { reject(new Error(resp.error)); return; }
+        resolve(resp.text || '');
+      });
+    });
   }
 
   function outLabel(text) {
