@@ -7,7 +7,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(root, 'src');
 const dist = path.join(root, 'dist');
 
-const files = ['content.js', 'background.js', 'popup.html', 'popup.js'];
+const files = ['content.js', 'background.js', 'popup.html', 'popup.js', 'options.html', 'options.js'];
 const targets = [
   { name: 'chrome', manifest: 'manifest.chrome.json' },
   { name: 'firefox', manifest: 'manifest.firefox.json' }

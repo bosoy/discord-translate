@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Discord Web Translate — Настройки</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #1e1f22; color: #dbdee1; font: 14px/1.5 "Segoe UI", system-ui, Arial, sans-serif; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 28px 20px 50px; }
+  h1 { font-size: 20px; margin: 0 0 18px; }
+  h2 { font-size: 15px; margin: 22px 0 8px; color: #b5bac1; }
+  .card { background: #2b2d31; border: 1px solid #3f4147; border-radius: 8px; padding: 12px 16px; }
+  .field { margin: 8px 0; }
+  label { display: block; color: #b5bac1; font-size: 12px; margin-bottom: 3px; }
+  input[type=text], input[type=password], select { width: 100%; box-sizing: border-box; padding: 6px 8px; background: #1e1f22; color: #dbdee1; border: 1px solid #4e5058; border-radius: 4px; font: inherit; }
+  .checks { display: flex; gap: 14px; flex-wrap: wrap; }
+  .checks label { display: flex; align-items: center; gap: 6px; color: #dbdee1; font-size: 13px; margin: 0; }
+  .hint { color: #949ba4; font-size: 12px; margin-top: 6px; }
+  #status { position: fixed; bottom: 14px; right: 16px; color: #23a55a; font-size: 12px; opacity: 0; transition: opacity .2s; }
+  #status.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Discord Web Translate — Настройки</h1>
+
+  <h2>Перевод своего текста (кнопка «Перевести»)</h2>
+  <div class="card">
+    <div class="field">
+      <label for="outEngine">Движок перевода своего текста</label>
+      <select id="outEngine">
+        <option value="google">Google (без ключа)</option>
+        <option value="deepl">DeepL (нужен ключ)</option>
+        <option value="yandex">Yandex API (нужен ключ)</option>
+        <option value="azure">Azure Translator (нужен ключ и регион)</option>
+        <option value="ai">AI (pollinations, без ключа)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="outLang">На какой язык переводить свой текст</label>
+      <select id="outLang"></select>
+    </div>
+    <div class="hint">Если выбранному движку нужен ключ, а его нет — кнопка покажет ошибку с подсказкой.</div>
+  </div>
+
+  <h2>Движки для сравнения (панель «Оценка перевода»)</h2>
+  <div class="card">
+    <div class="checks" id="cmpWrap">
+      <label><input type="checkbox" value="google"> Google</label>
+      <label><input type="checkbox" value="mymemory"> MyMemory</label>
+      <label><input type="checkbox" value="ai"> AI (pollinations)</label>
+      <label><input type="checkbox" value="deepl"> DeepL</label>
+      <label><input type="checkbox" value="yandex"> Yandex</label>
+      <label><input type="checkbox" value="azure"> Azure</label>
+    </div>
+    <div class="hint">Отмеченные движки появятся кнопками в панели оценки (для сравнения перевода исходника).</div>
+  </div>
+
+  <h2>API-ключи (хранятся только локально в браузере)</h2>
+  <div class="card">
+    <div class="field">
+      <label for="deeplKey">DeepL API key (бесплатный заканчивается на :fx)</label>
+      <input type="password" id="deeplKey" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="yandexKey">Yandex Translate API key (v1.5)</label>
+      <input type="password" id="yandexKey" placeholder="trnsl.1.1...." autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="azureKey">Azure Translator key</label>
+      <input type="password" id="azureKey" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="azureRegion">Azure регион (например westeurope; для глобального ключа можно оставить пустым)</label>
+      <input type="text" id="azureRegion" placeholder="westeurope" autocomplete="off">
+    </div>
+  </div>
+</div>
+<div id="status">сохранено</div>
+<script src="options.js"></script>
+</body>
+</html>

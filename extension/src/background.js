@@ -30,6 +30,38 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     });
     return true;
   }
+  if (msg.type === 'dt-yandex') {
+    chrome.storage.local.get({ dtYandexKey: '' }, (items) => {
+      const key = String((items && items.dtYandexKey) || '').trim();
+      if (!key) { sendResponse({ error: 'no-key' }); return; }
+      const body = 'key=' + encodeURIComponent(key) + '&text=' + encodeURIComponent(msg.text) + '&lang=' + encodeURIComponent(String(msg.to || 'en'));
+      fetch('https://translate.yandex.net/api/v1.5/tr.json/translate', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
+        .then(async (r) => {
+          if (!r.ok) { const t = await r.text(); sendResponse({ error: 'http ' + r.status + ' ' + t.slice(0, 120) }); return; }
+          const data = await r.json();
+          const arr = data && data.text;
+          sendResponse({ text: Array.isArray(arr) && arr[0] ? String(arr[0]) : '' });
+        }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
+    });
+    return true;
+  }
+  if (msg.type === 'dt-azure') {
+    chrome.storage.local.get({ dtAzureKey: '', dtAzureRegion: '' }, (items) => {
+      const key = String((items && items.dtAzureKey) || '').trim();
+      const region = String((items && items.dtAzureRegion) || '').trim();
+      if (!key) { sendResponse({ error: 'no-key' }); return; }
+      const header = { 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': key };
+      if (region) header['Ocp-Apim-Subscription-Region'] = region;
+      fetch('https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=' + encodeURIComponent(String(msg.to || 'en')), { method: 'POST', headers: header, body: JSON.stringify([{ Text: msg.text }]) })
+        .then(async (r) => {
+          if (!r.ok) { const t = await r.text(); sendResponse({ error: 'http ' + r.status + ' ' + t.slice(0, 120) }); return; }
+          const data = await r.json();
+          const tr = data && data[0] && data[0].translations && data[0].translations[0] && data[0].translations[0].text;
+          sendResponse({ text: tr ? String(tr) : '' });
+        }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
+    });
+    return true;
+  }
   if (msg.type === 'dt-mymemory') {
     const from = typeof msg.from === 'string' && msg.from ? msg.from : 'ru';
     const to = typeof msg.to === 'string' && msg.to ? msg.to : 'en';

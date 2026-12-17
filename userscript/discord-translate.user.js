@@ -2,7 +2,7 @@
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
 // @author       bosoy
-// @version      1.4.7
+// @version      1.4.8
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -16,6 +16,8 @@
 // @connect      text.pollinations.ai
 // @connect      api-free.deepl.com
 // @connect      api.deepl.com
+// @connect      translate.yandex.net
+// @connect      api.cognitive.microsofttranslator.com
 // ==/UserScript==
 
 (function () {
@@ -24,7 +26,19 @@
   const CONCURRENCY = 3;
   const RETRY_MS = 1200;
 
-  const state = { enabled: true, tl: String(GM_getValue('dtLang', 'ru') || 'ru') };
+  function gmCmpEngines() {
+    try {
+      const v = JSON.parse(String(GM_getValue('dtCmpEngines', '["google","mymemory","ai","deepl"]') || '[]'));
+      return Array.isArray(v) ? v : ['google', 'mymemory', 'ai', 'deepl'];
+    } catch (e) { return ['google', 'mymemory', 'ai', 'deepl']; }
+  }
+  const state = {
+    enabled: true,
+    tl: String(GM_getValue('dtLang', 'ru') || 'ru'),
+    outLang: String(GM_getValue('dtOutLang', 'en') || 'en'),
+    outEngine: String(GM_getValue('dtOutEngine', 'google') || 'google'),
+    cmpEngines: gmCmpEngines()
+  };
   let cache = new Map();
   let groupState = new WeakMap();
   let queue = [];
@@ -237,7 +251,7 @@
     ensureOutgoingUI();
   }
 
-  const OUT_TL = 'en';
+  let OUT_TL = state.outLang || 'en';
   const OUT_UI = {
     ru: {
       translate: 'Перевести', original: 'Оригинал', evaluate: 'Оценить перевод', send: 'Отправить перевод',
@@ -358,6 +372,50 @@
     });
   }
 
+  function yandexTranslate(text, tl) {
+    return new Promise((resolve, reject) => {
+      const key = String(GM_getValue('dtYandexKey', '') || '').trim();
+      if (!key) { reject(new Error('ключ не задан: меню Tampermonkey - Yandex API-ключ...')); return; }
+      const body = 'key=' + encodeURIComponent(key) + '&text=' + encodeURIComponent(text) + '&lang=' + encodeURIComponent(String(tl || 'en'));
+      GM_xmlhttpRequest({
+        method: 'POST',
+        url: 'https://translate.yandex.net/api/v1.5/tr.json/translate',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        data: body,
+        timeout: 20000,
+        onload: (res) => {
+          if (res.status < 200 || res.status >= 300) { reject(new Error('http ' + res.status + ' ' + String(res.responseText || '').slice(0, 120))); return; }
+          try { const data = JSON.parse(res.responseText || '{}'); const arr = data && data.text; resolve(Array.isArray(arr) && arr[0] ? String(arr[0]) : ''); } catch (e) { reject(e); }
+        },
+        onerror: () => reject(new Error('net')),
+        ontimeout: () => reject(new Error('timeout'))
+      });
+    });
+  }
+
+  function azureTranslate(text, tl) {
+    return new Promise((resolve, reject) => {
+      const key = String(GM_getValue('dtAzureKey', '') || '').trim();
+      const region = String(GM_getValue('dtAzureRegion', '') || '').trim();
+      if (!key) { reject(new Error('ключ не задан: меню Tampermonkey - Azure API-ключ...')); return; }
+      const headers = { 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': key };
+      if (region) headers['Ocp-Apim-Subscription-Region'] = region;
+      GM_xmlhttpRequest({
+        method: 'POST',
+        url: 'https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=' + encodeURIComponent(String(tl || 'en')),
+        headers: headers,
+        data: JSON.stringify([{ Text: text }]),
+        timeout: 20000,
+        onload: (res) => {
+          if (res.status < 200 || res.status >= 300) { reject(new Error('http ' + res.status + ' ' + String(res.responseText || '').slice(0, 120))); return; }
+          try { const data = JSON.parse(res.responseText || '[]'); const tr = data && data[0] && data[0].translations && data[0].translations[0] && data[0].translations[0].text; resolve(tr ? String(tr) : ''); } catch (e) { reject(e); }
+        },
+        onerror: () => reject(new Error('net')),
+        ontimeout: () => reject(new Error('timeout'))
+      });
+    });
+  }
+
   function aiTranslate(text, tl) {
     return new Promise((resolve, reject) => {
       const dst = tl === 'en' ? 'English' : String(tl || 'English');
@@ -458,35 +516,29 @@
       alts.appendChild(row);
     };
 
-    bar.appendChild(outBtn('Google', OUT_T.trans + ': Google', () => addAlt('Google', trans)));
-    bar.appendChild(outBtn('MyMemory', OUT_T.compare, async () => {
-      try {
-        const from = (outState.srcLang && outState.srcLang !== 'auto') ? outState.srcLang : 'ru';
-        const t2 = await myMemoryTranslate(src, from, OUT_TL);
-        if (t2) addAlt('MyMemory', t2);
-        else addAlt('MyMemory', '...');
-      } catch (err) {
-        addAlt('MyMemory (error)', String((err && err.message) || err));
-      }
-    }));
-    bar.appendChild(outBtn('AI', OUT_T.compare, async () => {
-      try {
-        const t3 = await aiTranslate(src, OUT_TL);
-        if (t3) addAlt('AI', t3);
-        else addAlt('AI', '...');
-      } catch (err) {
-        addAlt('AI (error)', String((err && err.message) || err));
-      }
-    }));
-    bar.appendChild(outBtn('DeepL', OUT_T.compare, async () => {
-      try {
-        const t4 = await deeplTranslate(src, OUT_TL);
-        if (t4) addAlt('DeepL', t4);
-        else addAlt('DeepL', '...');
-      } catch (err) {
-        addAlt('DeepL (error)', String((err && err.message) || err));
-      }
-    }));
+    const engFrom = (outState.srcLang && outState.srcLang !== 'auto') ? outState.srcLang : 'ru';
+    const engineDefs = {
+      google: { label: 'Google', run: async () => trans },
+      mymemory: { label: 'MyMemory', run: async () => await myMemoryTranslate(src, engFrom, OUT_TL) },
+      ai: { label: 'AI', run: async () => await aiTranslate(src, OUT_TL) },
+      deepl: { label: 'DeepL', run: async () => await deeplTranslate(src, OUT_TL) },
+      yandex: { label: 'Yandex', run: async () => await yandexTranslate(src, OUT_TL) },
+      azure: { label: 'Azure', run: async () => await azureTranslate(src, OUT_TL) }
+    };
+    const enabledEngines = (Array.isArray(state.cmpEngines) ? state.cmpEngines : []);
+    for (const id of Object.keys(engineDefs)) {
+      if (enabledEngines.length && enabledEngines.indexOf(id) < 0) continue;
+      const def = engineDefs[id];
+      bar.appendChild(outBtn(def.label, OUT_T.compare, async () => {
+        try {
+          const tt = await def.run();
+          if (tt) addAlt(def.label, tt);
+          else addAlt(def.label, '...');
+        } catch (err) {
+          addAlt(def.label + ' (error)', String((err && err.message) || err));
+        }
+      }));
+    }
 
     document.body.appendChild(pan);
     outPosition();
@@ -496,6 +548,21 @@
     }).catch((err) => {
       vBack.textContent = 'error: ' + String((err && err.message) || err);
     });
+  }
+
+  async function outEngineTranslate(text, tl) {
+    const eng = state.outEngine || 'google';
+    if (!eng || eng === 'google') {
+      const r = await apiTranslate(text, tl);
+      return { src: r.src, out: r.out || '' };
+    }
+    let out = '';
+    if (eng === 'deepl') out = await deeplTranslate(text, tl);
+    else if (eng === 'yandex') out = await yandexTranslate(text, tl);
+    else if (eng === 'azure') out = await azureTranslate(text, tl);
+    else if (eng === 'ai') out = await aiTranslate(text, tl);
+    else out = (await apiTranslate(text, tl)).out || '';
+    return { src: 'ru', out: out || '' };
   }
 
   async function outTranslateClick() {
@@ -512,7 +579,7 @@
     const src = cur;
     outState.orig = src;
     try {
-      const r = await apiTranslate(src, OUT_TL);
+      const r = await outEngineTranslate(src, OUT_TL);
       const trans = (r.out || '').trim();
       if (!trans) return;
       outState.translated = trans;
@@ -535,7 +602,7 @@
     }
     outState.orig = cur;
     try {
-      const r = await apiTranslate(cur, OUT_TL);
+      const r = await outEngineTranslate(cur, OUT_TL);
       const trans = (r.out || '').trim();
       if (!trans) return;
       outState.translated = trans;
@@ -611,6 +678,36 @@
     GM_registerMenuCommand('DeepL API-ключ…', () => {
       const v = window.prompt('DeepL API key (бесплатный заканчивается на :fx):', String(GM_getValue('dtDeeplKey', '') || ''));
       if (v !== null) GM_setValue('dtDeeplKey', v.trim());
+    });
+    GM_registerMenuCommand('Yandex API-ключ…', () => {
+      const v = window.prompt('Yandex Translate API key (v1.5):', String(GM_getValue('dtYandexKey', '') || ''));
+      if (v !== null) GM_setValue('dtYandexKey', v.trim());
+    });
+    GM_registerMenuCommand('Azure API-ключ…', () => {
+      const v = window.prompt('Azure Translator key:', String(GM_getValue('dtAzureKey', '') || ''));
+      if (v !== null) GM_setValue('dtAzureKey', v.trim());
+    });
+    GM_registerMenuCommand('Azure регион…', () => {
+      const v = window.prompt('Azure region (например westeurope):', String(GM_getValue('dtAzureRegion', '') || ''));
+      if (v !== null) GM_setValue('dtAzureRegion', v.trim());
+    });
+    GM_registerMenuCommand('Движок своего текста…', () => {
+      const cur = String(GM_getValue('dtOutEngine', 'google') || 'google');
+      const v = window.prompt('Движок перевода своего текста: google | deepl | yandex | azure | ai', cur);
+      if (v && v.trim()) { GM_setValue('dtOutEngine', v.trim()); state.outEngine = v.trim(); }
+    });
+    GM_registerMenuCommand('Язык своего текста…', () => {
+      const cur = String(GM_getValue('dtOutLang', 'en') || 'en');
+      const v = window.prompt('Код языка, на который переводить свой текст (en, de, fr ...):', cur);
+      if (v && v.trim()) { GM_setValue('dtOutLang', v.trim()); state.outLang = v.trim(); OUT_TL = v.trim(); }
+    });
+    GM_registerMenuCommand('Движки сравнения…', () => {
+      const v = window.prompt('Движки в панели оценки через запятую: google,mymemory,ai,deepl,yandex,azure', state.cmpEngines.join(','));
+      if (v !== null) {
+        const arr = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        GM_setValue('dtCmpEngines', JSON.stringify(arr));
+        state.cmpEngines = arr;
+      }
     });
   }
 

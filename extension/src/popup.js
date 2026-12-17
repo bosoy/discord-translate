@@ -76,3 +76,6 @@ enabledEl.addEventListener('change', () => {
 langEl.addEventListener('change', () => {
   chrome.storage.local.set({ dtLang: langEl.value });
 });
+
+const optsBtn = document.getElementById('btnopenopts');
+if (optsBtn) optsBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());

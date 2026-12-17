@@ -6,7 +6,7 @@
   const CONCURRENCY = 3;
   const RETRY_MS = 1200;
 
-  const state = { ready: false, enabled: true, tl: DEFAULT_TL };
+  const state = { ready: false, enabled: true, tl: DEFAULT_TL, outLang: 'en', outEngine: 'google', cmpEngines: ['google', 'mymemory', 'ai', 'deepl'] };
   let cache = new Map();
   let groupState = new WeakMap();
   let queue = [];
@@ -209,7 +209,7 @@
     ensureOutgoingUI();
   }
 
-  const OUT_TL = 'en';
+  let OUT_TL = 'en';
   const OUT_UI = {
     ru: {
       translate: 'Перевести', original: 'Оригинал', evaluate: 'Оценить перевод', send: 'Отправить перевод',
@@ -309,6 +309,32 @@
     });
   }
 
+  function yandexTranslate(text, tl) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: 'dt-yandex', text: text, to: tl }, (resp) => {
+        const err = chrome.runtime.lastError;
+        if (err) { reject(new Error(err.message)); return; }
+        if (!resp) { reject(new Error('no-response')); return; }
+        if (resp.error === 'no-key') { reject(new Error('нет ключа — задайте Yandex API key в настройках')); return; }
+        if (resp.error) { reject(new Error(resp.error)); return; }
+        resolve(resp.text || '');
+      });
+    });
+  }
+
+  function azureTranslate(text, tl) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: 'dt-azure', text: text, to: tl }, (resp) => {
+        const err = chrome.runtime.lastError;
+        if (err) { reject(new Error(err.message)); return; }
+        if (!resp) { reject(new Error('no-response')); return; }
+        if (resp.error === 'no-key') { reject(new Error('нет ключа — задайте Azure key и регион в настройках')); return; }
+        if (resp.error) { reject(new Error(resp.error)); return; }
+        resolve(resp.text || '');
+      });
+    });
+  }
+
   function aiTranslate(text, tl) {
     return new Promise((resolve, reject) => {
       chrome.runtime.sendMessage({ type: 'dt-ai', text, to: tl }, (resp) => {
@@ -399,35 +425,29 @@
       alts.appendChild(row);
     };
 
-    bar.appendChild(outBtn('Google', OUT_T.trans + ': Google', () => addAlt('Google', trans)));
-    bar.appendChild(outBtn('MyMemory', OUT_T.compare, async () => {
-      try {
-        const from = (outState.srcLang && outState.srcLang !== 'auto') ? outState.srcLang : 'ru';
-        const t2 = await myMemoryTranslate(src, from, OUT_TL);
-        if (t2) addAlt('MyMemory', t2);
-        else addAlt('MyMemory', '...');
-      } catch (err) {
-        addAlt('MyMemory (error)', String((err && err.message) || err));
-      }
-    }));
-    bar.appendChild(outBtn('AI', OUT_T.compare, async () => {
-      try {
-        const t3 = await aiTranslate(src, OUT_TL);
-        if (t3) addAlt('AI', t3);
-        else addAlt('AI', '...');
-      } catch (err) {
-        addAlt('AI (error)', String((err && err.message) || err));
-      }
-    }));
-    bar.appendChild(outBtn('DeepL', OUT_T.compare, async () => {
-      try {
-        const t4 = await deeplTranslate(src, OUT_TL);
-        if (t4) addAlt('DeepL', t4);
-        else addAlt('DeepL', '...');
-      } catch (err) {
-        addAlt('DeepL (error)', String((err && err.message) || err));
-      }
-    }));
+    const engFrom = (outState.srcLang && outState.srcLang !== 'auto') ? outState.srcLang : 'ru';
+    const engineDefs = {
+      google: { label: 'Google', run: async () => trans },
+      mymemory: { label: 'MyMemory', run: async () => await myMemoryTranslate(src, engFrom, OUT_TL) },
+      ai: { label: 'AI', run: async () => await aiTranslate(src, OUT_TL) },
+      deepl: { label: 'DeepL', run: async () => await deeplTranslate(src, OUT_TL) },
+      yandex: { label: 'Yandex', run: async () => await yandexTranslate(src, OUT_TL) },
+      azure: { label: 'Azure', run: async () => await azureTranslate(src, OUT_TL) }
+    };
+    const enabledEngines = (Array.isArray(state.cmpEngines) ? state.cmpEngines : []);
+    for (const id of Object.keys(engineDefs)) {
+      if (enabledEngines.length && enabledEngines.indexOf(id) < 0) continue;
+      const def = engineDefs[id];
+      bar.appendChild(outBtn(def.label, OUT_T.compare, async () => {
+        try {
+          const tt = await def.run();
+          if (tt) addAlt(def.label, tt);
+          else addAlt(def.label, '...');
+        } catch (err) {
+          addAlt(def.label + ' (error)', String((err && err.message) || err));
+        }
+      }));
+    }
 
     document.body.appendChild(pan);
     outPosition();
@@ -437,6 +457,21 @@
     }).catch((err) => {
       vBack.textContent = 'error: ' + String((err && err.message) || err);
     });
+  }
+
+  async function outEngineTranslate(text, tl) {
+    const eng = state.outEngine || 'google';
+    if (!eng || eng === 'google') {
+      const r = await apiTranslate(text, tl);
+      return { src: r.src, out: r.out || '' };
+    }
+    let out = '';
+    if (eng === 'deepl') out = await deeplTranslate(text, tl);
+    else if (eng === 'yandex') out = await yandexTranslate(text, tl);
+    else if (eng === 'azure') out = await azureTranslate(text, tl);
+    else if (eng === 'ai') out = await aiTranslate(text, tl);
+    else out = (await apiTranslate(text, tl)).out || '';
+    return { src: 'ru', out: out || '' };
   }
 
   async function outTranslateClick() {
@@ -453,7 +488,7 @@
     const src = cur;
     outState.orig = src;
     try {
-      const r = await apiTranslate(src, OUT_TL);
+      const r = await outEngineTranslate(src, OUT_TL);
       const trans = (r.out || '').trim();
       if (!trans) return;
       outState.translated = trans;
@@ -476,7 +511,7 @@
     }
     outState.orig = cur;
     try {
-      const r = await apiTranslate(cur, OUT_TL);
+      const r = await outEngineTranslate(cur, OUT_TL);
       const trans = (r.out || '').trim();
       if (!trans) return;
       outState.translated = trans;
@@ -535,9 +570,12 @@
   }
 
   function loadSettings() {
-    chrome.storage.local.get({ dtEnabled: true, dtLang: DEFAULT_TL }, (items) => {
+    chrome.storage.local.get({ dtEnabled: true, dtLang: DEFAULT_TL, dtOutLang: 'en', dtOutEngine: 'google', dtCmpEngines: ['google', 'mymemory', 'ai', 'deepl'] }, (items) => {
       state.enabled = items.dtEnabled !== false;
       state.tl = typeof items.dtLang === 'string' && items.dtLang ? items.dtLang : DEFAULT_TL;
+      OUT_TL = (typeof items.dtOutLang === 'string' && items.dtOutLang) ? items.dtOutLang : 'en';
+      state.outEngine = items.dtOutEngine || 'google';
+      if (Array.isArray(items.dtCmpEngines)) state.cmpEngines = items.dtCmpEngines;
       state.ready = true;
       if (state.enabled) kick();
     });
@@ -545,6 +583,9 @@
 
   chrome.storage.onChanged.addListener((changes) => {
     if (!state.ready) return;
+    if (changes.dtOutLang) { OUT_TL = changes.dtOutLang.newValue || 'en'; }
+    if (changes.dtOutEngine) { state.outEngine = changes.dtOutEngine.newValue || 'google'; }
+    if (changes.dtCmpEngines) { const v = changes.dtCmpEngines.newValue; if (Array.isArray(v)) state.cmpEngines = v; }
     let touched = false;
     if (changes.dtEnabled) { state.enabled = changes.dtEnabled.newValue !== false; touched = true; }
     if (changes.dtLang) { state.tl = changes.dtLang.newValue || DEFAULT_TL; touched = true; }
