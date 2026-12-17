@@ -42,30 +42,44 @@
 ### Вариант 1 — скрипт для Tampermonkey (Chrome / Edge / Opera / Яндекс Браузер / Firefox)
 
 1. Поставьте [Tampermonkey](https://www.tampermonkey.net/) из магазина своего браузера.
-2. Откройте [discord-translate.user.js](https://raw.githubusercontent.com/bosoy/discord-translate/main/userscript/discord-translate.user.js) — Tampermonkey откроет страницу установки, нажмите **Установить**.
-3. Откройте Discord Web (`discord.com`) — переводы появятся под сообщениями.
+2. Откройте [discord-translate.user.js](https://raw.githubusercontent.com/bosoy/discord-translate/main/userscript/discord-translate.user.js) — Tampermonkey откроет страницу установки, нажмите **Установить** (или **Обновить**, если уже установлен).
+3. Откройте `https://discord.com` (или обновите вкладку) — переводы появятся под сообщениями.
 
 Язык перевода: иконка Tampermonkey на вкладке Discord → **Язык перевода…** → код языка (`ru`, `en`, `uk`, `de`, `fr`, `es`, `ja` …). По умолчанию `ru`.
-Вкл/выкл: `Ctrl+Alt+T`.
+Вкл/выкл: `Ctrl+Alt+T`. Другие движки/ключи: меню Tampermonkey (**DeepL API-ключ…**, **Yandex API-ключ…**, **Azure API-ключ…**, **Движок своего текста…**, **Язык своего текста…**, **Движки сравнения…**).
+Чтобы обновить потом: откройте ту же ссылку ещё раз и нажмите **Обновить**, затем обновите страницу Discord.
 
-### Вариант 2 — расширение
+### Вариант 2 — расширение (Chrome / Яндекс / Edge / Firefox)
 
-Готовые zip — в [Releases](../../releases/latest).
+1. Скачайте `discord-translate-chrome.zip` или `discord-translate-firefox.zip` из [Releases](../../releases/latest) и распакуйте в постоянную папку (не удаляйте её потом).
+2. Chrome / Яндекс / Edge: откройте `chrome://extensions` → включите **Режим разработчика** → **Загрузить распакованное** → выберите распакованную папку `chrome` (где лежит `manifest.json`).
+   Firefox: откройте `about:debugging#/runtime/this-firefox` → **Загрузить временное дополнение…** → выберите `manifest.json` в распакованной папке `firefox`. (Firefox держит временные дополнения до перезапуска браузера; после перезапуска загрузите снова.)
+3. Откройте `https://discord.com` и обновите вкладку. Иконка расширения: выбор языка (44 языка), переключатель **«Включить перевод»**, страница **«Настройки»** (движки, движок/язык своего текста, движки сравнения, API-ключи).
 
-- Chrome / Яндекс / Edge (пока не в магазинах): `chrome://extensions` → Режим разработчика → Загрузить распакованное → папка из zip.
-- Firefox: `about:debugging` → Загрузить временное дополнение → `manifest.json`.
-
-В расширении язык выбирается в меню значка (44 языка), есть переключатель «Включить перевод» и страница **«Настройки»**.
+Обновление: скачайте новый zip, замените содержимое папки и нажмите кнопку **Reload** на `chrome://extensions` (или заново загрузите `manifest.json` в Firefox).
 
 ### Вариант 3 — приложение Discord (Windows)
 
-Установщик в один клик: **`DiscordTranslate-Setup.exe`** в [Releases](../../releases/latest) (там же `DiscordTranslate.plugin.js` для ручной установки и `README.txt`).
+Установка в один клик:
 
-1. Двойной клик по `DiscordTranslate-Setup.exe` и кнопка **«Установить»**.
-2. Установщик закроет Discord, при отсутствии сам поставит [BetterDiscord](https://betterdiscord.app/), скопирует плагин перевода в BetterDiscord, включит его и запустит Discord обратно.
-3. Открой любой канал: переводы под сообщениями, а над полем ввода панель **Перевести / Оценить перевод / Отправить перевод / Настройки**.
+1. Скачайте **`DiscordTranslate-Setup.exe`** из [Releases](../../releases/latest).
+2. Двойной клик (если Windows SmartScreen покажет предупреждение: **Подробнее → Выполнить в любом случае**) и нажмите **«Установить»**.
+3. Дождитесь надписи **«Готово! Discord запущен с переводчиком.»**. Установщик: закрывает Discord, при отсутствии сам ставит [BetterDiscord](https://betterdiscord.app/), копирует плагин перевода в BetterDiscord, включает его и запускает Discord обратно.
+4. Открой любой канал: переводы под сообщениями; над полем ввода панель **Перевести / Оценить перевод / Отправить перевод / Настройки**.
 
-Настройки — прямо в Discord: кнопка «Настройки» в панели или BetterDiscord → Plugins → DiscordTranslate. Нужны Windows и интернет при первой установке (скачивается BetterDiscord). Это клиент-мод BetterDiscord — на свой риск.
+Настройки прямо в Discord: кнопка **«Настройки»** в панели (или Настройки Discord → BetterDiscord → Plugins → DiscordTranslate → значок настроек): язык входящих и вкл/выкл, движок и язык своего текста, движки сравнения, API-ключи DeepL / Yandex / Azure. Изменения применяются сразу.
+
+Ручная установка без exe:
+
+1. Поставьте [BetterDiscord](https://betterdiscord.app/) и запустите Discord один раз.
+2. Скачайте `DiscordTranslate.plugin.js` из Releases.
+3. Настройки Discord → BetterDiscord → Plugins → **Install** → выберите `DiscordTranslate.plugin.js` → включите переключатель **DiscordTranslate**.
+
+Обновление и примечания:
+
+- Обновить плагин: запустите новый `DiscordTranslate-Setup.exe` ещё раз (закроет Discord, заменит плагин, включит и запустит Discord обратно).
+- Если Discord обновился сам и плагин пропал — снова запустите `DiscordTranslate-Setup.exe`: он переставит BetterDiscord под новую версию Discord и снова включит плагин.
+- Нужны Windows и интернет при первой установке (скачивается BetterDiscord). Это клиент-мод BetterDiscord — на свой риск.
 
 ## Приватность
 
