@@ -6,6 +6,8 @@ It understands Discord message groups (several consecutive messages under one he
 
 *[Русский](README.ru.md) · English*
 
+See [CHANGELOG.md](CHANGELOG.md) for the full version history.
+
 ![Discord Web feed with translations](docs/screenshots/01-discord-feed.png)
 
 ## Installation
