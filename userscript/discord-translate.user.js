@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
-// @version      1.4.1
+// @version      1.4.2
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -234,6 +234,20 @@
   }
 
   const OUT_TL = 'en';
+  const OUT_UI = {
+    ru: {
+      translate: 'Перевести', original: 'Оригинал', evaluate: 'Оценить перевод', send: 'Отправить перевод',
+      titleTranslate: 'перевести текст в поле (повторно — вернуть оригинал)', titleEval: 'показать перевод, обратный перевод и сравнить движки', titleSend: 'отправить текст из поля (Enter)',
+      panelTitle: 'Оценка перевода', src: 'Исходник', trans: 'Перевод', back: 'Обратный перевод (проверка смысла)', compare: 'Сравнить с другими движками:', take: 'Взять', takeTitle: 'подставить этот вариант в поле', close: 'закрыть'
+    },
+    en: {
+      translate: 'Translate', original: 'Original', evaluate: 'Evaluate translation', send: 'Send translation',
+      titleTranslate: 'translate text in the input (again — back to original)', titleEval: 'show translation, back-translation and compare engines', titleSend: 'send the text from the input (Enter)',
+      panelTitle: 'Translation review', src: 'Source', trans: 'Translation', back: 'Back-translation (meaning check)', compare: 'Compare with other engines:', take: 'Use this', takeTitle: 'put this variant into the input', close: 'close'
+    }
+  };
+  const OUT_LANG = String(navigator.language || 'en').slice(0, 2).toLowerCase();
+  const OUT_T = OUT_UI[OUT_LANG] || OUT_UI.en;
   const outState = { orig: null, translated: null, srcLang: 'ru' };
 
   function outGetEditor() {
@@ -246,11 +260,7 @@
 
   function outSet(ed, text) {
     ed.focus();
-    const sel = window.getSelection();
-    const r = document.createRange();
-    r.selectNodeContents(ed);
-    sel.removeAllRanges();
-    sel.addRange(r);
+    try { document.execCommand('selectAll', false, null); } catch (e) {}
     document.execCommand('insertText', false, text);
   }
 
@@ -304,11 +314,13 @@
     });
   }
 
-  function outLabel(text) {
-    const l = document.createElement('div');
-    l.style.cssText = 'color:#949ba4;font-size:11px;margin-top:8px;';
-    l.textContent = text;
-    return l;
+  function outUpdateTranslateBtn() {
+    const b = document.getElementById('dt-btn-translate');
+    if (!b) return;
+    const ed = outGetEditor();
+    const cur = ed ? outRead(ed) : '';
+    const showOrig = !!(outState.translated && outState.orig && cur === outState.translated);
+    b.textContent = showOrig ? OUT_T.original : OUT_T.translate;
   }
 
   function outShowPanel(src, trans) {
@@ -318,34 +330,38 @@
     pan.style.cssText = 'position:fixed;z-index:1001;width:520px;max-width:calc(100vw - 24px);max-height:55vh;overflow:auto;background:#2b2d31;border:1px solid #4e5058;border-radius:8px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.55);font:13px/1.4 "Segoe UI",Arial,sans-serif;color:#dbdee1;';
     const head = document.createElement('div');
     head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-weight:600;';
-    head.textContent = 'Оценка перевода';
+    head.textContent = OUT_T.panelTitle;
     const x = document.createElement('span');
     x.textContent = 'x';
-    x.title = 'закрыть';
+    x.title = OUT_T.close;
     x.style.cssText = 'cursor:pointer;color:#949ba4;padding:0 6px;font-weight:400;';
     x.addEventListener('click', outRemovePanel);
     head.appendChild(x);
     pan.appendChild(head);
 
-    pan.appendChild(outLabel('Исходник'));
-    const vSrc = document.createElement('div');
-    vSrc.style.cssText = 'white-space:pre-wrap;color:#dbdee1;';
-    vSrc.textContent = src;
-    pan.appendChild(vSrc);
+    const mkBlock = (labelText, text, bg, border) => {
+      const sec = document.createElement('div');
+      sec.style.cssText = 'margin-top:8px;padding:6px 8px;border-radius:6px;border-left:3px solid ' + border + ';background:' + bg + ';';
+      const l = document.createElement('div');
+      l.style.cssText = 'color:#949ba4;font-size:11px;margin-bottom:2px;';
+      l.textContent = labelText;
+      const v = document.createElement('div');
+      v.style.cssText = 'white-space:pre-wrap;color:#dbdee1;';
+      v.textContent = text;
+      sec.appendChild(l);
+      sec.appendChild(v);
+      pan.appendChild(sec);
+      return v;
+    };
 
-    pan.appendChild(outLabel('Перевод (' + OUT_TL + ')'));
-    const vTrans = document.createElement('div');
-    vTrans.style.cssText = 'white-space:pre-wrap;color:#dbdee1;';
-    vTrans.textContent = trans || '...';
-    pan.appendChild(vTrans);
+    mkBlock(OUT_T.src, src, 'rgba(88,101,242,.16)', '#5865f2');
+    const vTrans = mkBlock(OUT_T.trans + ' (' + OUT_TL + ')', trans || '...', 'rgba(35,165,90,.16)', '#23a55a');
+    const vBack = mkBlock(OUT_T.back, '...', 'rgba(240,178,50,.14)', '#f0b232');
 
-    pan.appendChild(outLabel('Обратный перевод (проверка смысла)'));
-    const vBack = document.createElement('div');
-    vBack.style.cssText = 'white-space:pre-wrap;color:#b5bac1;';
-    vBack.textContent = '...';
-    pan.appendChild(vBack);
-
-    pan.appendChild(outLabel('Сравнить с другими движками:'));
+    const lbl = document.createElement('div');
+    lbl.style.cssText = 'color:#949ba4;font-size:11px;margin-top:10px;';
+    lbl.textContent = OUT_T.compare;
+    pan.appendChild(lbl);
     const bar = document.createElement('div');
     bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;';
     const alts = document.createElement('div');
@@ -354,16 +370,17 @@
 
     const addAlt = (name, text) => {
       const row = document.createElement('div');
-      row.style.cssText = 'margin-top:8px;';
+      row.style.cssText = 'margin-top:6px;padding:6px 8px;border-radius:6px;border-left:3px solid #23a55a;background:rgba(35,165,90,.10);';
       const h = document.createElement('div');
       h.style.cssText = 'color:#949ba4;font-size:11px;display:flex;gap:8px;align-items:center;';
       h.appendChild(document.createTextNode(name + ':'));
-      const take = outBtn('Взять', 'подставить этот вариант в поле', () => {
+      const take = outBtn(OUT_T.take, OUT_T.takeTitle, () => {
         const ed = outGetEditor();
         if (!ed) return;
         outSet(ed, text);
         outState.translated = text;
         vTrans.textContent = text;
+        outUpdateTranslateBtn();
       });
       take.style.cssText += 'padding:2px 6px;font-size:11px;';
       h.appendChild(take);
@@ -375,15 +392,15 @@
       alts.appendChild(row);
     };
 
-    bar.appendChild(outBtn('Google', 'текущий перевод (Google)', () => addAlt('Google', trans)));
-    bar.appendChild(outBtn('MyMemory', 'перевести исходник через MyMemory', async () => {
+    bar.appendChild(outBtn('Google', OUT_T.trans + ': Google', () => addAlt('Google', trans)));
+    bar.appendChild(outBtn('MyMemory', OUT_T.compare, async () => {
       try {
         const from = (outState.srcLang && outState.srcLang !== 'auto') ? outState.srcLang : 'ru';
         const t2 = await myMemoryTranslate(src, from, OUT_TL);
         if (t2) addAlt('MyMemory', t2);
-        else addAlt('MyMemory', '(пусто)');
+        else addAlt('MyMemory', '...');
       } catch (err) {
-        addAlt('MyMemory (ошибка)', String((err && err.message) || err));
+        addAlt('MyMemory (error)', String((err && err.message) || err));
       }
     }));
 
@@ -391,17 +408,24 @@
     outPosition();
 
     apiTranslate(trans, outState.srcLang || 'ru').then((r) => {
-      vBack.textContent = (r.out || '').trim() || '(пусто)';
+      vBack.textContent = (r.out || '').trim() || '...';
     }).catch((err) => {
-      vBack.textContent = 'ошибка: ' + String((err && err.message) || err);
+      vBack.textContent = 'error: ' + String((err && err.message) || err);
     });
   }
 
   async function outTranslateClick() {
     const ed = outGetEditor();
     if (!ed) return;
-    const src = outRead(ed);
-    if (!src) return;
+    const cur = outRead(ed);
+    if (!cur) return;
+    if (outState.translated && outState.orig && cur === outState.translated) {
+      outSet(ed, outState.orig);
+      outState.translated = null;
+      outUpdateTranslateBtn();
+      return;
+    }
+    const src = cur;
     outState.orig = src;
     try {
       const r = await apiTranslate(src, OUT_TL);
@@ -410,6 +434,7 @@
       outState.translated = trans;
       outState.srcLang = r.src || 'ru';
       outSet(ed, trans);
+      outUpdateTranslateBtn();
     } catch (err) {
       console.warn('[discord-translate] outgoing translate error', err);
     }
@@ -432,6 +457,7 @@
       outState.translated = trans;
       outState.srcLang = r.src || 'ru';
       outSet(ed, trans);
+      outUpdateTranslateBtn();
       outShowPanel(cur, trans);
     } catch (err) {
       console.warn('[discord-translate] outgoing eval error', err);
@@ -453,11 +479,14 @@
       bar = document.createElement('div');
       bar.id = 'dt-toolbar';
       bar.style.cssText = 'position:fixed;z-index:1000;display:flex;gap:6px;background:#2b2d31;border:1px solid #4e5058;border-radius:8px;padding:4px 6px;box-shadow:0 4px 12px rgba(0,0,0,.45);';
-      bar.appendChild(outBtn('Перевести', 'перевести текст в поле на ' + OUT_TL, outTranslateClick));
-      bar.appendChild(outBtn('Оценить перевод', 'показать перевод, обратный перевод и сравнить движки', outEvalClick));
-      bar.appendChild(outBtn('Отправить перевод', 'отправить текст из поля (Enter)', outSendClick));
+      const bT = outBtn(OUT_T.translate, OUT_T.titleTranslate, outTranslateClick);
+      bT.id = 'dt-btn-translate';
+      bar.appendChild(bT);
+      bar.appendChild(outBtn(OUT_T.evaluate, OUT_T.titleEval, outEvalClick));
+      bar.appendChild(outBtn(OUT_T.send, OUT_T.titleSend, outSendClick));
       document.body.appendChild(bar);
     }
+    outUpdateTranslateBtn();
     outPosition();
   }
 
