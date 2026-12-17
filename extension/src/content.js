@@ -234,18 +234,24 @@
     return (ed.innerText || '').replace(/\u200b/g, '').trim();
   }
 
-  function outSet(ed, text) {
+  async function outSet(ed, text) {
     ed.focus();
-    try { document.execCommand('selectAll', false, null); } catch (e) {}
-    document.execCommand('insertText', false, text);
     try {
       const sel = window.getSelection();
       const r = document.createRange();
       r.selectNodeContents(ed);
-      r.collapse(false);
       sel.removeAllRanges();
       sel.addRange(r);
     } catch (e) {}
+    await sleep(150);
+    try {
+      const ev = new InputEvent('beforeinput', { inputType: 'insertText', data: text, bubbles: true, cancelable: true });
+      ed.dispatchEvent(ev);
+    } catch (e) {}
+    await sleep(250);
+    if (outRead(ed) !== text.trim()) {
+      try { document.execCommand('insertText', false, text); } catch (e) {}
+    }
   }
 
   function outBtn(label, title, fn) {
@@ -350,10 +356,10 @@
       const h = document.createElement('div');
       h.style.cssText = 'color:#949ba4;font-size:11px;display:flex;gap:8px;align-items:center;';
       h.appendChild(document.createTextNode(name + ':'));
-      const take = outBtn(OUT_T.take, OUT_T.takeTitle, () => {
+      const take = outBtn(OUT_T.take, OUT_T.takeTitle, async () => {
         const ed = outGetEditor();
         if (!ed) return;
-        outSet(ed, text);
+        await outSet(ed, text);
         outState.translated = text;
         vTrans.textContent = text;
         outUpdateTranslateBtn();
@@ -396,7 +402,7 @@
     const cur = outRead(ed);
     if (!cur) return;
     if (outState.translated && outState.orig && cur === outState.translated) {
-      outSet(ed, outState.orig);
+      await outSet(ed, outState.orig);
       outState.translated = null;
       outUpdateTranslateBtn();
       return;
@@ -409,7 +415,7 @@
       if (!trans) return;
       outState.translated = trans;
       outState.srcLang = r.src || 'ru';
-      outSet(ed, trans);
+      await outSet(ed, trans);
       outUpdateTranslateBtn();
     } catch (err) {
       console.warn('[discord-translate] outgoing translate error', err);
@@ -432,7 +438,7 @@
       if (!trans) return;
       outState.translated = trans;
       outState.srcLang = r.src || 'ru';
-      outSet(ed, trans);
+      await outSet(ed, trans);
       outUpdateTranslateBtn();
       outShowPanel(cur, trans);
     } catch (err) {
