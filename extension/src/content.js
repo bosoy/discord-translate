@@ -12,6 +12,7 @@
   let queue = [];
   let inFlight = 0;
   let gen = 0;
+  let embState = new WeakMap();
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -107,6 +108,39 @@
     st.box = box;
   }
 
+  function embedText(em) {
+    const parts = [];
+    const pick = (sel) => {
+      const nodes = em.querySelectorAll(sel);
+      for (const e of nodes) {
+        const t = (e.textContent || '').trim();
+        if (t) parts.push(t);
+      }
+    };
+    pick('[class*="embedTitle"]');
+    pick('[class*="embedDescription"]');
+    pick('[class*="embedFieldName"]');
+    pick('[class*="embedFieldValue"]');
+    const out = [];
+    for (const p of parts) if (!out.length || out[out.length - 1] !== p) out.push(p);
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function applyEmbed(job, r) {
+    const st = embState.get(job.embed);
+    if (!st || st.sig !== job.sig) return;
+    if (st.box && st.box.parentElement) st.box.remove();
+    st.box = null;
+    const outFlat = flat(r.out || '');
+    if (!r.out || !outFlat || outFlat === flat(job.src)) return;
+    const box = document.createElement('div');
+    box.className = 'ru-translation-box';
+    box.style.cssText = 'margin-top:4px;padding-left:6px;border-left:2px solid #4e5058;color:#b5bac1;font-size:0.95em;line-height:1.35;white-space:pre-wrap;';
+    render(box, r.out.trim());
+    job.embed.insertAdjacentElement('afterend', box);
+    st.box = box;
+  }
+
   async function runJob(job) {
     if (job.gen !== gen) return;
     const key = 'g:' + state.tl + ':' + job.src;
@@ -116,7 +150,8 @@
       cache.set(key, res);
     }
     if (job.gen !== gen) return;
-    applyGroup(job.g, job.sig, res);
+    if (job.embed) applyEmbed(job, res);
+    else applyGroup(job.g, job.sig, res);
   }
 
   function pump() {
@@ -161,6 +196,15 @@
       groupState.set(first, { sig, box: st && st.box && st.box.parentElement ? st.box : null });
       queue.push({ g, sig, src, gen });
     }
+    const embs = document.querySelectorAll('article[class*="embed"]');
+    for (const em of embs) {
+      const t = embedText(em);
+      if (!t) continue;
+      const st = embState.get(em);
+      if (st && st.sig === t) continue;
+      embState.set(em, { sig: t, box: st && st.box && st.box.parentElement ? st.box : null });
+      queue.push({ embed: em, sig: t, src: t, gen });
+    }
     pump();
   }
 
@@ -179,6 +223,7 @@
     queue = [];
     cache = new Map();
     groupState = new WeakMap();
+    embState = new WeakMap();
     clearBoxes();
   }
 

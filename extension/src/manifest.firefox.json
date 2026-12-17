@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Discord Web Translate",
   "short_name": "DTranslate",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Free translation of Discord Web messages. Pick the target language in the toolbar menu.",
   "icons": {
     "16": "icons/icon16.png",
