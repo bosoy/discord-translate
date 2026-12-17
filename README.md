@@ -1,14 +1,41 @@
 # Discord Web Translate
 
-Free message translator for Discord Web: the translation is shown right below the original message in the feed. No subscription, no account.
-
-It understands Discord message groups (several consecutive messages under one header are translated as a single block), keeps paragraphs and `code`, makes links clickable, and leaves messages already in the target language untouched.
+Free translator for Discord Web — both incoming and outgoing. No subscription, no account.
 
 *[Русский](README.ru.md) · English*
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ![Discord Web feed with translations](docs/screenshots/01-discord-feed.png)
+
+## Features
+
+### Incoming messages (the feed)
+
+- Translation is shown right below each message.
+- Consecutive messages from one author (a Discord "post") are translated as a single block.
+- Paragraphs are preserved, `code` stays `code`, links stay clickable.
+- Bot embeds / wiki cards are translated too (title, description, fields).
+- Edited messages work correctly: the "(edited)" marker and edit date are stripped, edited text is re-translated.
+- Messages already in the target language are left untouched — including when Google misdetects Russian as a related Slavic language.
+- 44 target languages (extension popup; userscript menu), Russian by default.
+
+### Your own outgoing messages
+
+A small toolbar appears above the Discord message input:
+
+- **Translate** — translates the text you typed (auto-detect → your outgoing language, English by default) and replaces the input with the translation. The button then turns into **Original** — click it to get your source text back for editing.
+- **Evaluate translation** — opens the review panel: source, translation and back-translation (meaning check, color-coded blocks: blue — source, green — translation, amber — back-translation). There you can also compare alternative translations from other engines and put the best one into the input with **Use this**.
+- **Send translation** — sends the message (Enter).
+
+Comparison engines: **Google**, **MyMemory**, **AI (pollinations)** — no key needed; **DeepL**, **Yandex API**, **Azure Translator** — with your own API key (see Settings). Choose which engines appear in the comparison.
+
+### Settings
+
+- **Extension (Chrome / Edge / Firefox)**: toolbar icon → **Настройки (Settings)** page — incoming language, outgoing engine and language, which engines to show in the comparison, API keys (DeepL, Yandex, Azure key + region).
+- **Userscript (Tampermonkey)**: menu commands — «Язык перевода…», «Движок своего текста…», «Язык своего текста…», «Движки сравнения…», «DeepL API-ключ…», «Yandex API-ключ…», «Azure API-ключ…», «Azure регион…».
+
+Keys and settings are stored locally only (chrome.storage.local / Tampermonkey values).
 
 ## Installation
 
@@ -28,11 +55,11 @@ Prebuilt zips are in [Releases](../../releases/latest).
 - Chrome / Yandex / Edge (not in stores yet): `chrome://extensions` → Developer mode → Load unpacked → the folder from the zip.
 - Firefox: `about:debugging` → Load Temporary Add-on → `manifest.json`.
 
-In the extension, the target language is picked from the toolbar icon menu (44 languages), and there is an "Enable translation" switch.
+In the extension, the target language is picked from the toolbar icon menu (44 languages), and there is an "Enable translation" switch and a **Settings** page.
 
 ## Privacy
 
-Message text is sent to Google Translate (`translate.googleapis.com`). Nothing else leaves your machine: no analytics, no access to your Discord account, no network requests other than the translator. See [docs/privacy.html](docs/privacy.html).
+Message text is sent to Google Translate (`translate.googleapis.com`) to be translated. If you choose or compare other engines, the text goes to the service you selected (DeepL / Yandex / Azure / MyMemory / pollinations). Nothing else leaves your machine: no analytics, no access to your Discord account. API keys and settings are stored locally. See [docs/privacy.html](docs/privacy.html).
 
 ## Sources
 
@@ -42,44 +69,3 @@ Message text is sent to Google Translate (`translate.googleapis.com`). Nothing e
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
----
-
-## Discord Web Translate
-
-Бесплатный переводчик сообщений для веб-версии Discord: перевод вставляется прямо в ленте под оригиналом, без подписки и без привязки к аккаунту.
-
-Понимает группы сообщений Discord (пост из нескольких строк под одной шапкой переводится одним блоком), сохраняет абзацы и `код`, делает ссылки кликабельными, не трогает сообщения на целевом языке.
-
-## Установка
-
-### Вариант 1 — скрипт для Tampermonkey (Chrome / Edge / Opera / Яндекс Браузер / Firefox)
-
-1. Поставьте [Tampermonkey](https://www.tampermonkey.net/) из магазина своего браузера.
-2. Откройте [discord-translate.user.js](https://raw.githubusercontent.com/bosoy/discord-translate/main/userscript/discord-translate.user.js) — Tampermonkey откроет страницу установки, нажмите **Установить**.
-3. Откройте Discord Web (`discord.com`) — переводы появятся под сообщениями.
-
-Язык перевода: иконка Tampermonkey на вкладке Discord → **Язык перевода…** → код языка (`ru`, `en`, `uk`, `de`, `fr`, `es`, `ja` …). По умолчанию `ru`.
-Вкл/выкл: `Ctrl+Alt+T`.
-
-### Вариант 2 — расширение
-
-Готовые zip — в [Releases](../../releases/latest).
-
-- Chrome / Яндекс / Edge (пока не в магазинах): `chrome://extensions` → Режим разработчика → Загрузить распакованное → папка из zip.
-- Firefox: `about:debugging` → Загрузить временное дополнение → `manifest.json`.
-
-В расширении язык выбирается в меню значка (44 языка) и работает переключатель «Включить перевод».
-
-## Приватность
-
-Текст сообщений отправляется в Google Переводчик (`translate.googleapis.com`). Больше никаких данных никуда не уходит: нет аналитики, нет доступа к аккаунту, нет сетевых запросов кроме переводчика. Подробнее — [docs/privacy.html](docs/privacy.html).
-
-## Исходники
-
-- `userscript/discord-translate.user.js` — userscript для Tampermonkey.
-- `extension/` — расширение MV3: `node build.mjs` собирает `dist/chrome` и `dist/firefox` (зависимостей нет).
-
-## Лицензия
-
-MIT — см. [LICENSE](LICENSE).
