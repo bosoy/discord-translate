@@ -1,11 +1,20 @@
 // background: performs translation requests for content scripts
+function tfetch(url, opts, ms) {
+  ms = ms || 15000;
+  try {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      return fetch(url, Object.assign({}, opts || {}, { signal: AbortSignal.timeout(ms) }));
+    }
+  } catch (e) {}
+  return fetch(url, opts);
+}
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg.text !== 'string') return;
   if (msg.type === 'dt-ai') {
     const dst = msg.to === 'en' ? 'English' : String(msg.to || 'English');
     const prompt = 'Translate the following text into ' + dst + '. Reply with the translation only, without quotes or explanations:\n\n' + msg.text;
     const aurl = 'https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=openai-fast';
-    fetch(aurl).then(async (r) => {
+    tfetch(aurl, null, 30000).then(async (r) => {
       const t = (await r.text()).trim();
       if (r.status !== 200) { sendResponse({ error: 'http ' + r.status + ' ' + t.slice(0, 100) }); return; }
       if (/Free limit reached|rate limit/i.test(t)) { sendResponse({ error: 'rate limit (1 request / 45s)' }); return; }
@@ -20,7 +29,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!key) { sendResponse({ error: 'no-key' }); return; }
       const host = /:fx$/.test(key) ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
       const body = 'auth_key=' + encodeURIComponent(key) + '&text=' + encodeURIComponent(msg.text) + '&target_lang=' + encodeURIComponent(String(msg.to || 'en').toUpperCase());
-      fetch(host + '/v2/translate', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
+      tfetch(host + '/v2/translate', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body }, 20000)
         .then(async (r) => {
           if (!r.ok) { const t = await r.text(); sendResponse({ error: 'http ' + r.status + ' ' + t.slice(0, 120) }); return; }
           const data = await r.json();
@@ -35,7 +44,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const key = String((items && items.dtYandexKey) || '').trim();
       if (!key) { sendResponse({ error: 'no-key' }); return; }
       const body = 'key=' + encodeURIComponent(key) + '&text=' + encodeURIComponent(msg.text) + '&lang=' + encodeURIComponent(String(msg.to || 'en'));
-      fetch('https://translate.yandex.net/api/v1.5/tr.json/translate', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
+      tfetch('https://translate.yandex.net/api/v1.5/tr.json/translate', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body }, 20000)
         .then(async (r) => {
           if (!r.ok) { const t = await r.text(); sendResponse({ error: 'http ' + r.status + ' ' + t.slice(0, 120) }); return; }
           const data = await r.json();
@@ -52,7 +61,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!key) { sendResponse({ error: 'no-key' }); return; }
       const header = { 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': key };
       if (region) header['Ocp-Apim-Subscription-Region'] = region;
-      fetch('https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=' + encodeURIComponent(String(msg.to || 'en')), { method: 'POST', headers: header, body: JSON.stringify([{ Text: msg.text }]) })
+      tfetch('https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=' + encodeURIComponent(String(msg.to || 'en')), { method: 'POST', headers: header, body: JSON.stringify([{ Text: msg.text }]) }, 20000)
         .then(async (r) => {
           if (!r.ok) { const t = await r.text(); sendResponse({ error: 'http ' + r.status + ' ' + t.slice(0, 120) }); return; }
           const data = await r.json();
@@ -67,7 +76,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const to = typeof msg.to === 'string' && msg.to ? msg.to : 'en';
     const murl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(msg.text) +
       '&langpair=' + encodeURIComponent(from + '|' + to);
-    fetch(murl).then(async (r) => {
+    tfetch(murl).then(async (r) => {
       if (!r.ok) { sendResponse({ error: 'http ' + r.status }); return; }
       const data = await r.json();
       const t = data && data.responseData && data.responseData.translatedText;
@@ -79,7 +88,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const tl = typeof msg.tl === 'string' && msg.tl ? msg.tl : 'ru';
   const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
     encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(msg.text);
-  fetch(url).then(async (r) => {
+  tfetch(url).then(async (r) => {
     if (r.status === 429) { sendResponse({ error: '429', code: 429 }); return; }
     if (!r.ok) { sendResponse({ error: 'http ' + r.status }); return; }
     const data = await r.json();

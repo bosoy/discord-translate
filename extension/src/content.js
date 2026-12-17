@@ -229,12 +229,12 @@
     ru: {
       translate: 'Перевести', original: 'Оригинал', evaluate: 'Оценить перевод', send: 'Отправить перевод',
       titleTranslate: 'перевести текст в поле (повторно — вернуть оригинал)', titleEval: 'показать перевод, обратный перевод и сравнить движки', titleSend: 'отправить текст из поля (Enter)',
-      panelTitle: 'Оценка перевода', src: 'Исходник', trans: 'Перевод', back: 'Обратный перевод (проверка смысла)', compare: 'Сравнить с другими движками:', take: 'Взять', takeTitle: 'подставить этот вариант в поле', close: 'закрыть'
+      panelTitle: 'Оценка перевода', src: 'Исходник', trans: 'Перевод', back: 'Обратный перевод (проверка смысла)', compare: 'Сравнить с другими движками:', take: 'Взять', takeTitle: 'подставить этот вариант в поле', close: 'закрыть', translateError: 'Ошибка перевода'
     },
     en: {
       translate: 'Translate', original: 'Original', evaluate: 'Evaluate translation', send: 'Send translation',
       titleTranslate: 'translate text in the input (again — back to original)', titleEval: 'show translation, back-translation and compare engines', titleSend: 'send the text from the input (Enter)',
-      panelTitle: 'Translation review', src: 'Source', trans: 'Translation', back: 'Back-translation (meaning check)', compare: 'Compare with other engines:', take: 'Use this', takeTitle: 'put this variant into the input', close: 'close'
+      panelTitle: 'Translation review', src: 'Source', trans: 'Translation', back: 'Back-translation (meaning check)', compare: 'Compare with other engines:', take: 'Use this', takeTitle: 'put this variant into the input', close: 'close', translateError: 'Translation error'
     }
   };
   const OUT_LANG = String(navigator.language || 'en').slice(0, 2).toLowerCase();
@@ -279,6 +279,25 @@
     return b;
   }
 
+  function outToast(text) {
+    let t = document.getElementById('dt-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'dt-toast';
+      t.style.cssText = 'position:fixed;z-index:1002;bottom:16px;right:16px;max-width:380px;background:#2b2d31;border:1px solid #f23f43;color:#f2f3f5;border-radius:6px;padding:8px 10px;font:12px/1.35 "Segoe UI",Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5);';
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    clearTimeout(outToast._t);
+    outToast._t = setTimeout(() => { const e = document.getElementById('dt-toast'); if (e) e.remove(); }, 6000);
+  }
+
+  function outClearToast() {
+    clearTimeout(outToast._t);
+    const t = document.getElementById('dt-toast');
+    if (t) t.remove();
+  }
+
   function outRemovePanel() {
     const pan = document.getElementById('dt-eval-panel');
     if (pan) pan.remove();
@@ -317,7 +336,7 @@
         const err = chrome.runtime.lastError;
         if (err) { reject(new Error(err.message)); return; }
         if (!resp) { reject(new Error('no-response')); return; }
-        if (resp.error === 'no-key') { reject(new Error('нет ключа — задайте DeepL API key в настройках расширения')); return; }
+        if (resp.error === 'no-key') { reject(new Error('нет ключа — задайте DeepL API key в настройках')); return; }
         if (resp.error) { reject(new Error(resp.error)); return; }
         resolve(resp.text || '');
       });
@@ -494,6 +513,7 @@
     if (!ed) return;
     const cur = outRead(ed);
     if (!cur) return;
+    outClearToast();
     if (outState.translated && outState.orig && cur === outState.translated) {
       await outSet(ed, outState.orig);
       outState.translated = null;
@@ -512,6 +532,7 @@
       outUpdateTranslateBtn();
     } catch (err) {
       console.warn('[discord-translate] outgoing translate error', err);
+      outToast((OUT_T.translateError || 'Error') + ': ' + String((err && err.message) || err));
     }
   }
 
@@ -520,6 +541,7 @@
     if (!ed) return;
     const cur = outRead(ed);
     if (!cur) return;
+    outClearToast();
     if (outState.translated && cur === outState.translated && outState.orig) {
       outShowPanel(outState.orig, cur);
       return;
@@ -536,6 +558,7 @@
       outShowPanel(cur, trans);
     } catch (err) {
       console.warn('[discord-translate] outgoing eval error', err);
+      outToast((OUT_T.translateError || 'Error') + ': ' + String((err && err.message) || err));
     }
   }
 

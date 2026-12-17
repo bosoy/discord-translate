@@ -744,7 +744,7 @@
     if (e.ctrlKey && e.altKey && (e.code === 'KeyT' || e.key === 't' || e.key === 'T')) {
       state.enabled = !state.enabled;
       console.log('[discord-translate] enabled =', state.enabled);
-      if (state.enabled) kick();
+      if (state.enabled) kick(); else resetAll();
     }
   }, true);
 })();
