@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
-// @version      1.3.3
+// @version      1.4.0
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -229,6 +229,223 @@
       queue.push({ embed: em, sig: t, src: t, gen });
     }
     pump();
+    ensureOutgoingUI();
+  }
+
+  const OUT_TL = 'en';
+  const outState = { orig: null, translated: null, srcLang: 'ru' };
+
+  function outGetEditor() {
+    return document.querySelector('[role="textbox"][contenteditable="true"]');
+  }
+
+  function outRead(ed) {
+    return (ed.innerText || '').replace(/\u200b/g, '').trim();
+  }
+
+  function outSet(ed, text) {
+    ed.focus();
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNodeContents(ed);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    document.execCommand('insertText', false, text);
+  }
+
+  function outBtn(label, title, fn) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    if (title) b.title = title;
+    b.style.cssText = 'background:#4e5058;color:#fff;border:0;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;line-height:1.2;';
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+    return b;
+  }
+
+  function outRemovePanel() {
+    const pan = document.getElementById('dt-eval-panel');
+    if (pan) pan.remove();
+  }
+
+  function outPosition() {
+    const bar = document.getElementById('dt-toolbar');
+    const ed = outGetEditor();
+    if (!bar || !ed) return;
+    const r = ed.getBoundingClientRect();
+    bar.style.top = Math.max(8, r.top - 38) + 'px';
+    bar.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+    const pan = document.getElementById('dt-eval-panel');
+    if (pan) {
+      const br = bar.getBoundingClientRect();
+      pan.style.bottom = Math.max(8, window.innerHeight - br.top + 6) + 'px';
+      pan.style.right = Math.max(8, window.innerWidth - br.right) + 'px';
+    }
+  }
+
+  async function myMemoryTranslate(text, from, to) {
+    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from + '|' + to);
+    const res = await fetch(url);
+    const data = await res.json();
+    const t = data && data.responseData && data.responseData.translatedText;
+    return t ? String(t) : '';
+  }
+
+  function outLabel(text) {
+    const l = document.createElement('div');
+    l.style.cssText = 'color:#949ba4;font-size:11px;margin-top:8px;';
+    l.textContent = text;
+    return l;
+  }
+
+  function outShowPanel(src, trans) {
+    outRemovePanel();
+    const pan = document.createElement('div');
+    pan.id = 'dt-eval-panel';
+    pan.style.cssText = 'position:fixed;z-index:1001;width:520px;max-width:calc(100vw - 24px);max-height:55vh;overflow:auto;background:#2b2d31;border:1px solid #4e5058;border-radius:8px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.55);font:13px/1.4 "Segoe UI",Arial,sans-serif;color:#dbdee1;';
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-weight:600;';
+    head.textContent = 'Оценка перевода';
+    const x = document.createElement('span');
+    x.textContent = 'x';
+    x.title = 'закрыть';
+    x.style.cssText = 'cursor:pointer;color:#949ba4;padding:0 6px;font-weight:400;';
+    x.addEventListener('click', outRemovePanel);
+    head.appendChild(x);
+    pan.appendChild(head);
+
+    pan.appendChild(outLabel('Исходник'));
+    const vSrc = document.createElement('div');
+    vSrc.style.cssText = 'white-space:pre-wrap;color:#dbdee1;';
+    vSrc.textContent = src;
+    pan.appendChild(vSrc);
+
+    pan.appendChild(outLabel('Перевод (' + OUT_TL + ')'));
+    const vTrans = document.createElement('div');
+    vTrans.style.cssText = 'white-space:pre-wrap;color:#dbdee1;';
+    vTrans.textContent = trans || '...';
+    pan.appendChild(vTrans);
+
+    pan.appendChild(outLabel('Обратный перевод (проверка смысла)'));
+    const vBack = document.createElement('div');
+    vBack.style.cssText = 'white-space:pre-wrap;color:#b5bac1;';
+    vBack.textContent = '...';
+    pan.appendChild(vBack);
+
+    pan.appendChild(outLabel('Сравнить с другими движками:'));
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;';
+    const alts = document.createElement('div');
+    pan.appendChild(bar);
+    pan.appendChild(alts);
+
+    const addAlt = (name, text) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'margin-top:8px;';
+      const h = document.createElement('div');
+      h.style.cssText = 'color:#949ba4;font-size:11px;display:flex;gap:8px;align-items:center;';
+      h.appendChild(document.createTextNode(name + ':'));
+      const take = outBtn('Взять', 'подставить этот вариант в поле', () => {
+        const ed = outGetEditor();
+        if (!ed) return;
+        outSet(ed, text);
+        outState.translated = text;
+        vTrans.textContent = text;
+      });
+      take.style.cssText += 'padding:2px 6px;font-size:11px;';
+      h.appendChild(take);
+      const v = document.createElement('div');
+      v.style.cssText = 'white-space:pre-wrap;color:#dbdee1;';
+      v.textContent = text;
+      row.appendChild(h);
+      row.appendChild(v);
+      alts.appendChild(row);
+    };
+
+    bar.appendChild(outBtn('Google', 'текущий перевод (Google)', () => addAlt('Google', trans)));
+    bar.appendChild(outBtn('MyMemory', 'перевести исходник через MyMemory', async () => {
+      try {
+        const from = (outState.srcLang && outState.srcLang !== 'auto') ? outState.srcLang : 'ru';
+        const t2 = await myMemoryTranslate(src, from, OUT_TL);
+        if (t2) addAlt('MyMemory', t2);
+        else addAlt('MyMemory', '(пусто)');
+      } catch (err) {
+        addAlt('MyMemory (ошибка)', String((err && err.message) || err));
+      }
+    }));
+
+    document.body.appendChild(pan);
+    outPosition();
+
+    apiTranslate(trans, outState.srcLang || 'ru').then((r) => {
+      vBack.textContent = (r.out || '').trim() || '(пусто)';
+    }).catch((err) => {
+      vBack.textContent = 'ошибка: ' + String((err && err.message) || err);
+    });
+  }
+
+  async function outTranslateClick() {
+    const ed = outGetEditor();
+    if (!ed) return;
+    const src = outRead(ed);
+    if (!src) return;
+    outState.orig = src;
+    try {
+      const r = await apiTranslate(src, OUT_TL);
+      const trans = (r.out || '').trim();
+      if (!trans) return;
+      outState.translated = trans;
+      outState.srcLang = r.src || 'ru';
+      outSet(ed, trans);
+    } catch (err) {
+      console.warn('[discord-translate] outgoing translate error', err);
+    }
+  }
+
+  async function outEvalClick() {
+    const ed = outGetEditor();
+    if (!ed) return;
+    const cur = outRead(ed);
+    if (!cur) return;
+    if (outState.translated && cur === outState.translated && outState.orig) {
+      outShowPanel(outState.orig, cur);
+      return;
+    }
+    outState.orig = cur;
+    try {
+      const r = await apiTranslate(cur, OUT_TL);
+      const trans = (r.out || '').trim();
+      if (!trans) return;
+      outState.translated = trans;
+      outState.srcLang = r.src || 'ru';
+      outSet(ed, trans);
+      outShowPanel(cur, trans);
+    } catch (err) {
+      console.warn('[discord-translate] outgoing eval error', err);
+    }
+  }
+
+  function outSendClick() {
+    const ed = outGetEditor();
+    if (!ed) return;
+    ed.focus();
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+  }
+
+  function ensureOutgoingUI() {
+    const ed = outGetEditor();
+    if (!ed) return;
+    let bar = document.getElementById('dt-toolbar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'dt-toolbar';
+      bar.style.cssText = 'position:fixed;z-index:1000;display:flex;gap:6px;background:#2b2d31;border:1px solid #4e5058;border-radius:8px;padding:4px 6px;box-shadow:0 4px 12px rgba(0,0,0,.45);';
+      bar.appendChild(outBtn('Перевести', 'перевести текст в поле на ' + OUT_TL, outTranslateClick));
+      bar.appendChild(outBtn('Оценить перевод', 'показать перевод, обратный перевод и сравнить движки', outEvalClick));
+      bar.appendChild(outBtn('Отправить перевод', 'отправить текст из поля (Enter)', outSendClick));
+      document.body.appendChild(bar);
+    }
+    outPosition();
   }
 
   let timer = 0;
