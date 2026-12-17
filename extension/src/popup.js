@@ -55,10 +55,19 @@ for (const [code, name] of LANGS) {
   langEl.appendChild(o);
 }
 
-chrome.storage.local.get({ dtEnabled: true, dtLang: 'ru' }, (items) => {
+const deeplKeyEl = document.getElementById('deeplkey');
+
+chrome.storage.local.get({ dtEnabled: true, dtLang: 'ru', dtDeeplKey: '' }, (items) => {
   enabledEl.checked = items.dtEnabled !== false;
   langEl.value = items.dtLang || 'ru';
+  if (deeplKeyEl) deeplKeyEl.value = items.dtDeeplKey || '';
 });
+
+if (deeplKeyEl) {
+  deeplKeyEl.addEventListener('change', () => {
+    chrome.storage.local.set({ dtDeeplKey: deeplKeyEl.value.trim() });
+  });
+}
 
 enabledEl.addEventListener('change', () => {
   chrome.storage.local.set({ dtEnabled: enabledEl.checked });

@@ -2,7 +2,7 @@
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
 // @author       bosoy
-// @version      1.4.6
+// @version      1.4.7
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -14,6 +14,8 @@
 // @connect      translate.googleapis.com
 // @connect      api.mymemory.translated.net
 // @connect      text.pollinations.ai
+// @connect      api-free.deepl.com
+// @connect      api.deepl.com
 // ==/UserScript==
 
 (function () {
@@ -330,6 +332,32 @@
     });
   }
 
+  function deeplTranslate(text, tl) {
+    return new Promise((resolve, reject) => {
+      const key = String(GM_getValue('dtDeeplKey', '') || '').trim();
+      if (!key) { reject(new Error('ключ не задан: меню Tampermonkey - DeepL API-ключ...')); return; }
+      const host = /:fx$/.test(key) ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
+      const body = 'auth_key=' + encodeURIComponent(key) + '&text=' + encodeURIComponent(text) + '&target_lang=' + encodeURIComponent(String(tl || 'en').toUpperCase());
+      GM_xmlhttpRequest({
+        method: 'POST',
+        url: host + '/v2/translate',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        data: body,
+        timeout: 20000,
+        onload: (res) => {
+          if (res.status < 200 || res.status >= 300) { reject(new Error('http ' + res.status + ' ' + String(res.responseText || '').slice(0, 120))); return; }
+          try {
+            const data = JSON.parse(res.responseText || '{}');
+            const tr = data && data.translations && data.translations[0] && data.translations[0].text;
+            resolve(tr ? String(tr) : '');
+          } catch (e) { reject(e); }
+        },
+        onerror: () => reject(new Error('net')),
+        ontimeout: () => reject(new Error('timeout'))
+      });
+    });
+  }
+
   function aiTranslate(text, tl) {
     return new Promise((resolve, reject) => {
       const dst = tl === 'en' ? 'English' : String(tl || 'English');
@@ -448,6 +476,15 @@
         else addAlt('AI', '...');
       } catch (err) {
         addAlt('AI (error)', String((err && err.message) || err));
+      }
+    }));
+    bar.appendChild(outBtn('DeepL', OUT_T.compare, async () => {
+      try {
+        const t4 = await deeplTranslate(src, OUT_TL);
+        if (t4) addAlt('DeepL', t4);
+        else addAlt('DeepL', '...');
+      } catch (err) {
+        addAlt('DeepL (error)', String((err && err.message) || err));
       }
     }));
 
@@ -570,6 +607,10 @@
     GM_registerMenuCommand('Язык перевода…', () => {
       const v = window.prompt('Код языка перевода (ru, en, uk, de, fr, es, ja ...):', state.tl);
       if (v && v.trim()) setLang(v);
+    });
+    GM_registerMenuCommand('DeepL API-ключ…', () => {
+      const v = window.prompt('DeepL API key (бесплатный заканчивается на :fx):', String(GM_getValue('dtDeeplKey', '') || ''));
+      if (v !== null) GM_setValue('dtDeeplKey', v.trim());
     });
   }
 

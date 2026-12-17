@@ -296,6 +296,19 @@
     });
   }
 
+  function deeplTranslate(text, tl) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: 'dt-deepl', text: text, to: tl }, (resp) => {
+        const err = chrome.runtime.lastError;
+        if (err) { reject(new Error(err.message)); return; }
+        if (!resp) { reject(new Error('no-response')); return; }
+        if (resp.error === 'no-key') { reject(new Error('нет ключа — задайте DeepL API key в настройках расширения')); return; }
+        if (resp.error) { reject(new Error(resp.error)); return; }
+        resolve(resp.text || '');
+      });
+    });
+  }
+
   function aiTranslate(text, tl) {
     return new Promise((resolve, reject) => {
       chrome.runtime.sendMessage({ type: 'dt-ai', text, to: tl }, (resp) => {
@@ -404,6 +417,15 @@
         else addAlt('AI', '...');
       } catch (err) {
         addAlt('AI (error)', String((err && err.message) || err));
+      }
+    }));
+    bar.appendChild(outBtn('DeepL', OUT_T.compare, async () => {
+      try {
+        const t4 = await deeplTranslate(src, OUT_TL);
+        if (t4) addAlt('DeepL', t4);
+        else addAlt('DeepL', '...');
+      } catch (err) {
+        addAlt('DeepL (error)', String((err && err.message) || err));
       }
     }));
 

@@ -9,6 +9,7 @@
   label { display: block; margin: 10px 0 4px; color: #b5bac1; }
   select { width: 100%; box-sizing: border-box; padding: 6px; background: #1e1f22; color: #dbdee1; border: 1px solid #4e5058; border-radius: 4px; font: inherit; }
   input[type=checkbox] { width: 16px; height: 16px; }
+  input[type=password], input[type=text] { width: 100%; box-sizing: border-box; padding: 6px; background: #1e1f22; color: #dbdee1; border: 1px solid #4e5058; border-radius: 4px; font: inherit; }
   .hint { color: #949ba4; font-size: 11px; margin-top: 10px; }
 </style>
 </head>
@@ -20,6 +21,8 @@
   </div>
   <label for="lang">Переводить на</label>
   <select id="lang"></select>
+  <label for="deeplkey">Ключ DeepL API (необязательно)</label>
+  <input type="password" id="deeplkey" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx">
   <div class="hint">Работает на discord.com в этом браузере автоматически. Текст сообщений отправляется в Google Переводчик.</div>
   <script src="popup.js"></script>
 </body>

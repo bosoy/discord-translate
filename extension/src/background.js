@@ -14,6 +14,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
     return true;
   }
+  if (msg.type === 'dt-deepl') {
+    chrome.storage.local.get({ dtDeeplKey: '' }, (items) => {
+      const key = String((items && items.dtDeeplKey) || '').trim();
+      if (!key) { sendResponse({ error: 'no-key' }); return; }
+      const host = /:fx$/.test(key) ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
+      const body = 'auth_key=' + encodeURIComponent(key) + '&text=' + encodeURIComponent(msg.text) + '&target_lang=' + encodeURIComponent(String(msg.to || 'en').toUpperCase());
+      fetch(host + '/v2/translate', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
+        .then(async (r) => {
+          if (!r.ok) { const t = await r.text(); sendResponse({ error: 'http ' + r.status + ' ' + t.slice(0, 120) }); return; }
+          const data = await r.json();
+          const tr = data && data.translations && data.translations[0] && data.translations[0].text;
+          sendResponse({ text: tr ? String(tr) : '' });
+        }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
+    });
+    return true;
+  }
   if (msg.type === 'dt-mymemory') {
     const from = typeof msg.from === 'string' && msg.from ? msg.from : 'ru';
     const to = typeof msg.to === 'string' && msg.to ? msg.to : 'en';
