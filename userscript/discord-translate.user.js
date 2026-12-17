@@ -2,7 +2,7 @@
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
 // @author       bosoy
-// @version      1.4.8
+// @version      1.4.9
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -133,6 +133,21 @@
     });
   }
 
+  const CYR_TL = ['ru', 'uk', 'be', 'bg', 'sr', 'mk', 'kk'];
+  function skipSameLang(text, r) {
+    if (!r || !r.out) return false;
+    if (r.src && r.src === state.tl) return true;
+    if (CYR_TL.indexOf(state.tl) >= 0 && r.src && CYR_TL.indexOf(r.src) >= 0) {
+      const letters = String(text).match(/[A-Za-zЀ-ӿ]/g) || [];
+      if (letters.length) {
+        let cyr = 0;
+        for (const ch of letters) if (ch >= 'Ѐ') cyr++;
+        if (cyr / letters.length >= 0.6) return true;
+      }
+    }
+    return false;
+  }
+
   function applyGroup(g, sig, r) {
     const st = groupState.get(g[0]);
     if (!st || st.sig !== sig) return;
@@ -140,7 +155,7 @@
     st.box = null;
     const srcFlat = g.map(textOf).map(flat).join('\n');
     const outFlat = flat(r.out || '');
-    if (!r.out || !outFlat || outFlat === flat(srcFlat)) return;
+    if (!r.out || !outFlat || outFlat === flat(srcFlat) || skipSameLang(srcFlat, r)) return;
     const last = g[g.length - 1];
     const box = document.createElement('div');
     box.className = 'ru-translation-box';
@@ -174,7 +189,7 @@
     if (st.box && st.box.parentElement) st.box.remove();
     st.box = null;
     const outFlat = flat(r.out || '');
-    if (!r.out || !outFlat || outFlat === flat(job.src)) return;
+    if (!r.out || !outFlat || outFlat === flat(job.src) || skipSameLang(job.src, r)) return;
     const box = document.createElement('div');
     box.className = 'ru-translation-box';
     box.style.cssText = 'margin-top:4px;padding-left:6px;border-left:2px solid #4e5058;color:#b5bac1;font-size:0.95em;line-height:1.35;white-space:pre-wrap;';
