@@ -2,7 +2,7 @@
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
 // @author       bosoy
-// @version      1.4.10
+// @version      1.4.11
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -12,6 +12,7 @@
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
 // @connect      translate.googleapis.com
+// @connect      clients5.google.com
 // @connect      api.mymemory.translated.net
 // @connect      text.pollinations.ai
 // @connect      api-free.deepl.com
@@ -109,6 +110,30 @@
     }
   }
 
+  function apiTranslateFallback(text, tl) {
+    return new Promise((resolve, reject) => {
+      const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=' +
+        encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text);
+      GM_xmlhttpRequest({
+        method: 'GET',
+        url,
+        timeout: 15000,
+        onload: (res) => {
+          if (res.status !== 200) { reject(Object.assign(new Error(String(res.status)), { code: res.status })); return; }
+          try {
+            const data = JSON.parse(res.responseText);
+            const first = Array.isArray(data) ? data[0] : null;
+            const out = Array.isArray(first) ? String(first[0] || '') : '';
+            const src = Array.isArray(first) && first[1] ? String(first[1]) : '';
+            resolve({ src: src, out: out });
+          } catch (e) { reject(e); }
+        },
+        onerror: () => reject(new Error('net')),
+        ontimeout: () => reject(new Error('timeout'))
+      });
+    });
+  }
+
   function apiTranslate(text, tl) {
     return new Promise((resolve, reject) => {
       const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
@@ -118,7 +143,7 @@
         url,
         timeout: 15000,
         onload: (res) => {
-          if (res.status === 429) { reject(Object.assign(new Error('429'), { code: 429 })); return; }
+          if (res.status === 429) { apiTranslateFallback(text, tl).then(resolve, reject); return; }
           if (res.status !== 200) { reject(new Error('http ' + res.status)); return; }
           try {
             const data = JSON.parse(res.responseText);

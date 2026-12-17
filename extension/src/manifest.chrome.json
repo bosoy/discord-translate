@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Discord Web Translate",
   "short_name": "DTranslate",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "description": "Free translation of Discord Web messages. Pick the target language in the toolbar menu.",
   "icons": {
     "16": "icons/icon16.png",
@@ -25,6 +25,7 @@
   ],
   "host_permissions": [
     "https://translate.googleapis.com/*",
+    "https://clients5.google.com/*",
     "https://api.mymemory.translated.net/*",
     "https://text.pollinations.ai/*",
     "https://api-free.deepl.com/*",

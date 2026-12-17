@@ -10,6 +10,9 @@
 
 ## Userscript (Tampermonkey)
 
+### 1.4.11
+- при 429 от translate.googleapis.com перевод идёт через резервный эндпоинт clients5.google.com (`translate_a/t?client=dict-chrome-ex`) — лента переводится, даже когда Google временно ограничил IP
+
 ### 1.4.10
 - выключение по `Ctrl+Alt+T` теперь очищает уже показанные блоки перевода, очередь и кеш (раньше просто переставало переводить новые сообщения)
 
@@ -79,6 +82,9 @@
 - первый выпуск: перевод сообщений Discord Web под оригиналом
 
 ## Расширение (Chrome / Edge / Firefox, MV3)
+
+### 1.0.16
+- при 429 от translate.googleapis.com — резервный эндпоинт clients5.google.com (`translate_a/t?client=dict-chrome-ex`); добавлен в host_permissions
 
 ### 1.0.15
 - исправлено: зависший сетевой запрос больше не блокирует очередь перевода — таймауты fetch: Google/MyMemory 15 с, DeepL/Yandex/Azure 20 с, AI 30 с

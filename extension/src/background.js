@@ -88,14 +88,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const tl = typeof msg.tl === 'string' && msg.tl ? msg.tl : 'ru';
   const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
     encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(msg.text);
+  const fallback = () => {
+    const furl = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=' +
+      encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(msg.text);
+    tfetch(furl).then(async (fr) => {
+      if (!fr.ok) {
+        const resp = { error: fr.status === 429 ? '429' : ('http ' + fr.status) };
+        if (fr.status === 429) resp.code = 429;
+        sendResponse(resp);
+        return;
+      }
+      const fd = await fr.json();
+      const first = Array.isArray(fd) ? fd[0] : null;
+      const out = Array.isArray(first) ? String(first[0] || '') : '';
+      const src = Array.isArray(first) && first[1] ? String(first[1]) : '';
+      sendResponse({ src: src, out: out });
+    }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
+  };
   tfetch(url).then(async (r) => {
-    if (r.status === 429) { sendResponse({ error: '429', code: 429 }); return; }
+    if (r.status === 429) { fallback(); return; }
     if (!r.ok) { sendResponse({ error: 'http ' + r.status }); return; }
     const data = await r.json();
     sendResponse({
       src: (data[2] || '').toString(),
       out: (data[0] || []).map((s) => s[0]).join('')
     });
-  }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
+  }).catch((e) => fallback());
   return true;
 });
