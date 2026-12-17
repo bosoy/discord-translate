@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
-// @version      1.4.3
+// @author       bosoy
+// @version      1.4.4
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
