@@ -238,6 +238,14 @@
     ed.focus();
     try { document.execCommand('selectAll', false, null); } catch (e) {}
     document.execCommand('insertText', false, text);
+    try {
+      const sel = window.getSelection();
+      const r = document.createRange();
+      r.selectNodeContents(ed);
+      r.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    } catch (e) {}
   }
 
   function outBtn(label, title, fn) {

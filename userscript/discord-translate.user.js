@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
-// @version      1.4.2
+// @version      1.4.3
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -262,6 +262,14 @@
     ed.focus();
     try { document.execCommand('selectAll', false, null); } catch (e) {}
     document.execCommand('insertText', false, text);
+    try {
+      const sel = window.getSelection();
+      const r = document.createRange();
+      r.selectNodeContents(ed);
+      r.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    } catch (e) {}
   }
 
   function outBtn(label, title, fn) {
