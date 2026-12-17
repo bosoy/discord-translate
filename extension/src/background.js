@@ -1,6 +1,19 @@
 // background: performs translation requests for content scripts
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg.text !== 'string') return;
+  if (msg.type === 'dt-ai') {
+    const dst = msg.to === 'en' ? 'English' : String(msg.to || 'English');
+    const prompt = 'Translate the following text into ' + dst + '. Reply with the translation only, without quotes or explanations:\n\n' + msg.text;
+    const aurl = 'https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=openai-fast';
+    fetch(aurl).then(async (r) => {
+      const t = (await r.text()).trim();
+      if (r.status !== 200) { sendResponse({ error: 'http ' + r.status + ' ' + t.slice(0, 100) }); return; }
+      if (/Free limit reached|rate limit/i.test(t)) { sendResponse({ error: 'rate limit (1 request / 45s)' }); return; }
+      if (t.charAt(0) === '{') { try { const j = JSON.parse(t); if (j && j.error) { sendResponse({ error: String(j.error.message || j.error).slice(0, 120) }); return; } } catch (e) {} }
+      sendResponse({ text: t });
+    }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
+    return true;
+  }
   if (msg.type === 'dt-mymemory') {
     const from = typeof msg.from === 'string' && msg.from ? msg.from : 'ru';
     const to = typeof msg.to === 'string' && msg.to ? msg.to : 'en';

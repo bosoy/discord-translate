@@ -2,7 +2,7 @@
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
 // @author       bosoy
-// @version      1.4.5
+// @version      1.4.6
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -13,6 +13,7 @@
 // @grant        GM_registerMenuCommand
 // @connect      translate.googleapis.com
 // @connect      api.mymemory.translated.net
+// @connect      text.pollinations.ai
 // ==/UserScript==
 
 (function () {
@@ -329,6 +330,28 @@
     });
   }
 
+  function aiTranslate(text, tl) {
+    return new Promise((resolve, reject) => {
+      const dst = tl === 'en' ? 'English' : String(tl || 'English');
+      const prompt = 'Translate the following text into ' + dst + '. Reply with the translation only, without quotes or explanations:\n\n' + text;
+      const url = 'https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=openai-fast';
+      GM_xmlhttpRequest({
+        method: 'GET',
+        url,
+        timeout: 30000,
+        onload: (res) => {
+          const t = String(res.responseText || '').trim();
+          if (res.status !== 200) { reject(new Error('http ' + res.status + ' ' + t.slice(0, 100))); return; }
+          if (/Free limit reached|rate limit/i.test(t)) { reject(new Error('rate limit (1 request / 45s)')); return; }
+          if (t.charAt(0) === '{') { try { const j = JSON.parse(t); if (j && j.error) { reject(new Error(String(j.error.message || j.error).slice(0, 120))); return; } } catch (e) {} }
+          resolve(t);
+        },
+        onerror: () => reject(new Error('net')),
+        ontimeout: () => reject(new Error('timeout'))
+      });
+    });
+  }
+
   function outUpdateTranslateBtn() {
     const b = document.getElementById('dt-btn-translate');
     if (!b) return;
@@ -416,6 +439,15 @@
         else addAlt('MyMemory', '...');
       } catch (err) {
         addAlt('MyMemory (error)', String((err && err.message) || err));
+      }
+    }));
+    bar.appendChild(outBtn('AI', OUT_T.compare, async () => {
+      try {
+        const t3 = await aiTranslate(src, OUT_TL);
+        if (t3) addAlt('AI', t3);
+        else addAlt('AI', '...');
+      } catch (err) {
+        addAlt('AI (error)', String((err && err.message) || err));
       }
     }));
 

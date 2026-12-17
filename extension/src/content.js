@@ -296,6 +296,18 @@
     });
   }
 
+  function aiTranslate(text, tl) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: 'dt-ai', text, to: tl }, (resp) => {
+        const err = chrome.runtime.lastError;
+        if (err) { reject(new Error(err.message)); return; }
+        if (!resp) { reject(new Error('no-response')); return; }
+        if (resp.error) { reject(new Error(resp.error)); return; }
+        resolve(resp.text || '');
+      });
+    });
+  }
+
   function outUpdateTranslateBtn() {
     const b = document.getElementById('dt-btn-translate');
     if (!b) return;
@@ -383,6 +395,15 @@
         else addAlt('MyMemory', '...');
       } catch (err) {
         addAlt('MyMemory (error)', String((err && err.message) || err));
+      }
+    }));
+    bar.appendChild(outBtn('AI', OUT_T.compare, async () => {
+      try {
+        const t3 = await aiTranslate(src, OUT_TL);
+        if (t3) addAlt('AI', t3);
+        else addAlt('AI', '...');
+      } catch (err) {
+        addAlt('AI (error)', String((err && err.message) || err));
       }
     }));
 
