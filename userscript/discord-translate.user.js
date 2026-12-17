@@ -2,7 +2,7 @@
 // @name         Discord Web Translate
 // @namespace    local.discord.translate
 // @author       bosoy
-// @version      1.4.11
+// @version      1.4.12
 // @description  Inline translation of Discord Web posts via free Google endpoint; target language via menu
 // @match        https://discord.com/*
 // @match        https://*.discord.com/*
@@ -110,51 +110,59 @@
     }
   }
 
-  function apiTranslateFallback(text, tl) {
-    return new Promise((resolve, reject) => {
-      const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=' +
-        encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text);
-      GM_xmlhttpRequest({
-        method: 'GET',
-        url,
-        timeout: 15000,
-        onload: (res) => {
-          if (res.status !== 200) { reject(Object.assign(new Error(String(res.status)), { code: res.status })); return; }
-          try {
-            const data = JSON.parse(res.responseText);
-            const first = Array.isArray(data) ? data[0] : null;
-            const out = Array.isArray(first) ? String(first[0] || '') : '';
-            const src = Array.isArray(first) && first[1] ? String(first[1]) : '';
-            resolve({ src: src, out: out });
-          } catch (e) { reject(e); }
-        },
-        onerror: () => reject(new Error('net')),
-        ontimeout: () => reject(new Error('timeout'))
-      });
-    });
-  }
+  // google endpoints with health tracking: a failing endpoint is skipped for 10 minutes,
+  // then probed again (auto-scan / auto-return to the primary once Google unblocks the IP)
+  const G_ENDPOINTS = [
+    {
+      url: (text, tl) => 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text),
+      parse: (d) => ({ src: (d[2] || '').toString(), out: (d[0] || []).map((s) => s[0]).join('') })
+    },
+    {
+      url: (text, tl) => 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text),
+      parse: (d) => {
+        const first = Array.isArray(d) ? d[0] : null;
+        return { src: (Array.isArray(first) && first[1]) ? String(first[1]) : '', out: Array.isArray(first) ? String(first[0] || '') : '' };
+      }
+    }
+  ];
+  const G_BLOCK_MS = 10 * 60 * 1000;
+  const gBlockedUntil = G_ENDPOINTS.map(() => 0);
 
   function apiTranslate(text, tl) {
+    const order = G_ENDPOINTS.map((_, i) => i);
+    let tryOrder = order.filter((i) => gBlockedUntil[i] <= Date.now());
+    if (!tryOrder.length) tryOrder = order;
     return new Promise((resolve, reject) => {
-      const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
-        encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text);
-      GM_xmlhttpRequest({
-        method: 'GET',
-        url,
-        timeout: 15000,
-        onload: (res) => {
-          if (res.status === 429) { apiTranslateFallback(text, tl).then(resolve, reject); return; }
-          if (res.status !== 200) { reject(new Error('http ' + res.status)); return; }
-          try {
-            const data = JSON.parse(res.responseText);
-            const src = (data[2] || '').toString();
-            const out = (data[0] || []).map((s) => s[0]).join('');
-            resolve({ src, out });
-          } catch (e) { reject(e); }
-        },
-        onerror: () => reject(new Error('net')),
-        ontimeout: () => reject(new Error('timeout'))
-      });
+      let idx = 0;
+      let lastErr = 'no-endpoint';
+      const next = () => {
+        if (idx >= tryOrder.length) { reject(Object.assign(new Error(lastErr), { code: Number(lastErr) || undefined })); return; }
+        const i = tryOrder[idx++];
+        const ep = G_ENDPOINTS[i];
+        GM_xmlhttpRequest({
+          method: 'GET',
+          url: ep.url(text, tl),
+          timeout: 15000,
+          onload: (res) => {
+            if (res.status !== 200) {
+              gBlockedUntil[i] = Date.now() + G_BLOCK_MS;
+              lastErr = String(res.status);
+              next();
+              return;
+            }
+            try {
+              const data = JSON.parse(res.responseText);
+              const r = ep.parse(data);
+              if (!r.out) { gBlockedUntil[i] = Date.now() + G_BLOCK_MS; lastErr = 'empty'; next(); return; }
+              gBlockedUntil[i] = 0;
+              resolve(r);
+            } catch (e) { gBlockedUntil[i] = Date.now() + G_BLOCK_MS; lastErr = 'bad-json'; next(); }
+          },
+          onerror: () => { gBlockedUntil[i] = Date.now() + G_BLOCK_MS; lastErr = 'net'; next(); },
+          ontimeout: () => { gBlockedUntil[i] = Date.now() + G_BLOCK_MS; lastErr = 'timeout'; next(); }
+        });
+      };
+      next();
     });
   }
 

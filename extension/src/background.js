@@ -8,6 +8,60 @@ function tfetch(url, opts, ms) {
   } catch (e) {}
   return fetch(url, opts);
 }
+// google endpoints with health tracking: a failing endpoint is skipped for 10 minutes,
+// then probed again (auto-scan / auto-return to the primary once Google unblocks the IP)
+const G_ENDPOINTS = [
+  {
+    url: (text, tl) => 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text),
+    parse: (d) => ({ src: String((d && d[2]) || ''), out: ((d && d[0]) || []).map((s) => s[0]).join('') })
+  },
+  {
+    url: (text, tl) => 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text),
+    parse: (d) => {
+      const first = Array.isArray(d) ? d[0] : null;
+      return { src: (Array.isArray(first) && first[1]) ? String(first[1]) : '', out: Array.isArray(first) ? String(first[0] || '') : '' };
+    }
+  }
+];
+const G_BLOCK_MS = 10 * 60 * 1000;
+const gBlockedUntil = G_ENDPOINTS.map(() => 0);
+
+function googleTranslate(text, tl, done) {
+  const order = G_ENDPOINTS.map((_, i) => i);
+  let tryOrder = order.filter((i) => gBlockedUntil[i] <= Date.now());
+  if (!tryOrder.length) tryOrder = order;
+  let idx = 0;
+  let lastErr = 'no-endpoint';
+  const next = () => {
+    if (idx >= tryOrder.length) {
+      const resp = { error: lastErr };
+      if (lastErr === '429' || lastErr === 'http 429') { resp.error = '429'; resp.code = 429; }
+      done(resp);
+      return;
+    }
+    const i = tryOrder[idx++];
+    const ep = G_ENDPOINTS[i];
+    tfetch(ep.url(text, tl)).then(async (r) => {
+      if (!r.ok) {
+        gBlockedUntil[i] = Date.now() + G_BLOCK_MS;
+        lastErr = r.status === 429 ? '429' : ('http ' + r.status);
+        next();
+        return;
+      }
+      let data;
+      try { data = await r.json(); } catch (e) { gBlockedUntil[i] = Date.now() + G_BLOCK_MS; lastErr = 'bad-json'; next(); return; }
+      const parsed = ep.parse(data);
+      if (!parsed.out) { gBlockedUntil[i] = Date.now() + G_BLOCK_MS; lastErr = 'empty'; next(); return; }
+      gBlockedUntil[i] = 0;
+      done(parsed);
+    }).catch((e) => {
+      gBlockedUntil[i] = Date.now() + G_BLOCK_MS;
+      lastErr = String((e && e.message) || e);
+      next();
+    });
+  };
+  next();
+}
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg.text !== 'string') return;
   if (msg.type === 'dt-ai') {
@@ -86,33 +140,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.type !== 'dt-translate') return;
   const tl = typeof msg.tl === 'string' && msg.tl ? msg.tl : 'ru';
-  const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
-    encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(msg.text);
-  const fallback = () => {
-    const furl = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=' +
-      encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(msg.text);
-    tfetch(furl).then(async (fr) => {
-      if (!fr.ok) {
-        const resp = { error: fr.status === 429 ? '429' : ('http ' + fr.status) };
-        if (fr.status === 429) resp.code = 429;
-        sendResponse(resp);
-        return;
-      }
-      const fd = await fr.json();
-      const first = Array.isArray(fd) ? fd[0] : null;
-      const out = Array.isArray(first) ? String(first[0] || '') : '';
-      const src = Array.isArray(first) && first[1] ? String(first[1]) : '';
-      sendResponse({ src: src, out: out });
-    }).catch((e) => sendResponse({ error: String((e && e.message) || e) }));
-  };
-  tfetch(url).then(async (r) => {
-    if (r.status === 429) { fallback(); return; }
-    if (!r.ok) { sendResponse({ error: 'http ' + r.status }); return; }
-    const data = await r.json();
-    sendResponse({
-      src: (data[2] || '').toString(),
-      out: (data[0] || []).map((s) => s[0]).join('')
-    });
-  }).catch((e) => fallback());
+  googleTranslate(msg.text, tl, sendResponse);
   return true;
 });
