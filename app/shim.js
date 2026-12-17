@@ -15,11 +15,17 @@
 
   function call(cmd, msg, cb) {
     var id = String(++seq);
-    pending[id] = function (resp) { if (cb) cb(resp); };
+    var timer = setTimeout(function () {
+      if (!pending[id]) return;
+      delete pending[id];
+      if (cb) cb(undefined);
+    }, 40000);
+    pending[id] = function (resp) { clearTimeout(timer); if (cb) cb(resp); };
     try {
       window.__dtBridge(JSON.stringify({ id: id, cmd: cmd, msg: msg }));
     } catch (e) {
       delete pending[id];
+      clearTimeout(timer);
       if (cb) cb(undefined);
     }
   }

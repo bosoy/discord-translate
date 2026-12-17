@@ -100,6 +100,7 @@ class PageSession {
     this.closed = false;
     this.injecting = false;
     this.injectedOnce = false;
+    this.resumed = false;
   }
 
   connect() {
@@ -109,8 +110,12 @@ class PageSession {
       let opened = false;
       ws.addEventListener('open', () => {
         opened = true;
-        resolve();
-        this.send('Runtime.enable').catch(() => {});
+        // re-add the binding on this CDP session: a page that was already
+        // injected by a previous bridge must talk to the new session
+        this.send('Runtime.enable')
+          .then(() => this.send('Runtime.addBinding', { name: '__dtBridge' }))
+          .catch(() => {})
+          .then(() => resolve());
       });
       ws.addEventListener('error', () => { if (!opened) reject(new Error('ws error')); });
       ws.addEventListener('close', () => { this.closed = true; this.failPending('connection closed'); });
@@ -213,7 +218,16 @@ class PageSession {
     try {
       const r = await this.send('Runtime.evaluate', { expression: 'window.__dtAppInjected === 1', returnByValue: true });
       const val = r && r.result ? r.result.value : undefined;
-      if (val !== true) await this.inject();
+      if (val !== true) { await this.inject(); return; }
+      if (!this.resumed) {
+        this.resumed = true;
+        this.injectedOnce = true;
+        console.log('[dt] active in', (this.target && this.target.url) || this.target.id);
+        // content script from a previous bridge may have stuck requests: reset and re-translate
+        const tl = JSON.stringify(store.dtLang || 'ru');
+        const expr = 'window.__dtDispatchChanged && window.__dtDispatchChanged({ dtLang: { newValue: ' + tl + ' } })';
+        await this.send('Runtime.evaluate', { expression: expr }).catch(() => {});
+      }
     } catch (e) {}
   }
 }

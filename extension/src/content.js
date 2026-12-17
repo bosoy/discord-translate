@@ -179,7 +179,7 @@
           if (job.gen === gen) queue.push(job);
         }
       }).finally(() => {
-        inFlight--;
+        inFlight = Math.max(0, inFlight - 1);
         if (queue.length) pump();
       });
     }
@@ -586,6 +586,7 @@
 
   function resetAll() {
     gen++;
+    inFlight = 0;
     queue = [];
     cache = new Map();
     groupState = new WeakMap();
