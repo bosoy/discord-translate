@@ -1,5 +1,13 @@
 # История изменений / Changelog
 
+## Приложение Discord (десктоп, Windows)
+
+### 1.0.0
+- **поддержка приложения Discord**: `app/start.cmd` запускает Discord с локальным портом DevTools (`--remote-debugging-port=9222`) и мост `app/bridge.js`; мост подключается по Chrome DevTools Protocol, внедряет `extension/src/content.js` с шимом `chrome.runtime`/`chrome.storage` и повторно внедряет скрипт после перезагрузок/обновлений страницы
+- запросы перевода выполняются в Node (исходный `extension/src/background.js` без изменений) — CSP страницы не мешает; работают все движки: Google, MyMemory, AI, DeepL, Yandex, Azure
+- настройки — локальная страница `http://127.0.0.1:17890/` (кнопка «Настройки» в панели над полем ввода, только в приложении): язык входящих, вкл/выкл, движок и язык своего текста, движки сравнения, API-ключи; изменения применяются сразу; хранятся в `%APPDATA%\DiscordTranslate\settings.json`
+- файлы Discord не изменяются; если Discord перезапустился/обновился сам — запустить `app\start.cmd` снова
+
 ## Userscript (Tampermonkey)
 
 ### 1.4.9

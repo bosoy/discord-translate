@@ -229,12 +229,14 @@
     ru: {
       translate: 'Перевести', original: 'Оригинал', evaluate: 'Оценить перевод', send: 'Отправить перевод',
       titleTranslate: 'перевести текст в поле (повторно — вернуть оригинал)', titleEval: 'показать перевод, обратный перевод и сравнить движки', titleSend: 'отправить текст из поля (Enter)',
-      panelTitle: 'Оценка перевода', src: 'Исходник', trans: 'Перевод', back: 'Обратный перевод (проверка смысла)', compare: 'Сравнить с другими движками:', take: 'Взять', takeTitle: 'подставить этот вариант в поле', close: 'закрыть'
+      panelTitle: 'Оценка перевода', src: 'Исходник', trans: 'Перевод', back: 'Обратный перевод (проверка смысла)', compare: 'Сравнить с другими движками:', take: 'Взять', takeTitle: 'подставить этот вариант в поле', close: 'закрыть',
+      settings: 'Настройки', titleSettings: 'открыть настройки в браузере'
     },
     en: {
       translate: 'Translate', original: 'Original', evaluate: 'Evaluate translation', send: 'Send translation',
       titleTranslate: 'translate text in the input (again — back to original)', titleEval: 'show translation, back-translation and compare engines', titleSend: 'send the text from the input (Enter)',
-      panelTitle: 'Translation review', src: 'Source', trans: 'Translation', back: 'Back-translation (meaning check)', compare: 'Compare with other engines:', take: 'Use this', takeTitle: 'put this variant into the input', close: 'close'
+      panelTitle: 'Translation review', src: 'Source', trans: 'Translation', back: 'Back-translation (meaning check)', compare: 'Compare with other engines:', take: 'Use this', takeTitle: 'put this variant into the input', close: 'close',
+      settings: 'Settings', titleSettings: 'open settings in the browser'
     }
   };
   const OUT_LANG = String(navigator.language || 'en').slice(0, 2).toLowerCase();
@@ -559,6 +561,13 @@
       bar.appendChild(bT);
       bar.appendChild(outBtn(OUT_T.evaluate, OUT_T.titleEval, outEvalClick));
       bar.appendChild(outBtn(OUT_T.send, OUT_T.titleSend, outSendClick));
+      if (window.__dtSettingsUrl) {
+        const bS = outBtn(OUT_T.settings, OUT_T.titleSettings, () => {
+          chrome.runtime.sendMessage({ type: 'dt-open-settings' }, () => {});
+        });
+        bS.id = 'dt-btn-settings';
+        bar.appendChild(bS);
+      }
       document.body.appendChild(bar);
     }
     outUpdateTranslateBtn();
