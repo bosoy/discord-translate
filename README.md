@@ -1,6 +1,6 @@
-# Discord Web Translate
+# Discord Translate
 
-Free translator for Discord Web — both incoming and outgoing. No subscription, no account.
+Free translator for Discord — both incoming and outgoing. Works in Discord Web (userscript / browser extension) and in the Discord desktop app on Windows (BetterDiscord plugin with a one-click installer). No subscription, no account.
 
 *[Русский](README.ru.md) · English*
 
@@ -56,6 +56,16 @@ Prebuilt zips are in [Releases](../../releases/latest).
 - Firefox: `about:debugging` → Load Temporary Add-on → `manifest.json`.
 
 In the extension, the target language is picked from the toolbar icon menu (44 languages), and there is an "Enable translation" switch and a **Settings** page.
+
+### Option 3 — Discord desktop app (Windows)
+
+One-click installer: **`DiscordTranslate-Setup.exe`** in [Releases](../../releases/latest) (there are also `DiscordTranslate.plugin.js` for manual install and `README.txt`).
+
+1. Double-click `DiscordTranslate-Setup.exe` and press **Установить** (Install).
+2. The installer closes Discord, installs [BetterDiscord](https://betterdiscord.app/) automatically if it is missing, copies the translation plugin into BetterDiscord, enables it and starts Discord back.
+3. Open any channel: translations appear under messages, and the toolbar above the input has **Перевести / Оценить перевод / Отправить перевод / Настройки**.
+
+Settings live inside Discord: the «Настройки» button in the toolbar, or BetterDiscord → Plugins → DiscordTranslate. Requires Windows and internet on first install (BetterDiscord is downloaded). This is a BetterDiscord client mod — use at your own risk.
 
 ## Privacy
 

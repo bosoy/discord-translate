@@ -1,5 +1,13 @@
 # История изменений / Changelog
 
+## Приложение Discord (десктоп, Windows)
+
+### 1.0.0
+- плагин **DiscordTranslate** для BetterDiscord: перевод ленты под сообщениями, панель «Перевести / Оригинал / Оценить перевод / Отправить перевод / Настройки», движки Google, MyMemory, AI (без ключей) и DeepL / Yandex / Azure (по своим ключам), 44 языка, настройки внутри Discord (`BdApi.Data`, `BdApi.Net.fetch`)
+- таймауты сетевых запросов (Google/MyMemory 15 с, DeepL/Yandex/Azure 20 с, AI 30 с) и тост ошибок исходящего перевода
+- установщик в один клик `DiscordTranslate-Setup.exe`: закрывает Discord, при отсутствии ставит BetterDiscord (официальный bdcli), копирует и включает плагин, запускает Discord; `Install-DiscordTranslate.cmd/.ps1` — запасной вариант без exe
+- примечание: плагин встроен в `DiscordTranslate-Setup.exe`; ручная установка — `DiscordTranslate.plugin.js` в папку plugins BetterDiscord
+
 ## Userscript (Tampermonkey)
 
 ### 1.4.10
