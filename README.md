@@ -1,6 +1,6 @@
 # Discord Translate
 
-Free translator for Discord — both incoming and outgoing. Works in Discord Web (userscript / browser extension) and in the Discord desktop app on Windows (BetterDiscord plugin with a one-click installer). No subscription, no account.
+Free translator for Discord — both incoming and outgoing. Works in Discord Web (userscript / browser extension) and in the Discord desktop app on Windows (BetterDiscord or Vencord plugin, each with a one-click installer). No subscription, no account.
 
 *[Русский](README.ru.md) · English*
 
@@ -80,6 +80,17 @@ Updates and notes:
 - To update the plugin: run the new `DiscordTranslate-Setup.exe` again (it closes Discord, replaces the plugin, enables it and starts Discord back).
 - If Discord updates itself and the plugin disappears — run `DiscordTranslate-Setup.exe` again: it re-installs BetterDiscord for the new Discord version and re-enables the plugin.
 - Requires Windows and internet on first install (BetterDiscord is downloaded). This is a BetterDiscord client mod — use at your own risk.
+
+### Option 4 — Vencord (alternative desktop client mod, Windows)
+
+If you prefer Vencord instead of BetterDiscord: **`VencordTranslate-Setup.exe`** in [Releases](../../releases/latest) — our custom Vencord build with the DiscordTranslate plugin built in.
+
+1. Double-click `VencordTranslate-Setup.exe` and press **Установить** (Install).
+2. The installer closes Discord, removes a BetterDiscord injection if present (they conflict), unpacks the bundled Vencord into `%APPDATA%\Vencord\custom`, patches Discord, enables **DiscordTranslate** in Vencord settings and starts Discord.
+3. Open any channel: translations appear under messages; settings via the **«Настройки»** toolbar button or Discord Settings → **Vencord** → **Plugins** → **DiscordTranslate**.
+
+Pick **one** client mod — BetterDiscord (Option 3) **or** Vencord (Option 4), do not install both.
+Notes: the bundled Vencord is a custom snapshot build (GPL-3.0; our plugin and installer sources are in `desktop/vencord/` of this repository, see `GPL-NOTICE.md`). It does not auto-update — re-run `VencordTranslate-Setup.exe` after Discord/Vencord updates. Client mod — use at your own risk.
 
 ## Privacy
 

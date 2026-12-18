@@ -1,6 +1,6 @@
 # Discord Translate
 
-Бесплатный переводчик для Discord — в обе стороны: и входящие сообщения, и ваш собственный текст. Работает в Discord Web (userscript / расширение для браузера) и в приложении Discord на Windows (плагин BetterDiscord с установщиком в один клик). Без подписки и без привязки к аккаунту.
+Бесплатный переводчик для Discord — в обе стороны: и входящие сообщения, и ваш собственный текст. Работает в Discord Web (userscript / расширение для браузера) и в приложении Discord на Windows (плагин BetterDiscord или Vencord, для каждого — установщик в один клик). Без подписки и без привязки к аккаунту.
 
 *[English](README.md) · Русский*
 
@@ -80,6 +80,17 @@
 - Обновить плагин: запустите новый `DiscordTranslate-Setup.exe` ещё раз (закроет Discord, заменит плагин, включит и запустит Discord обратно).
 - Если Discord обновился сам и плагин пропал — снова запустите `DiscordTranslate-Setup.exe`: он переставит BetterDiscord под новую версию Discord и снова включит плагин.
 - Нужны Windows и интернет при первой установке (скачивается BetterDiscord). Это клиент-мод BetterDiscord — на свой риск.
+
+### Вариант 4 — Vencord (альтернативный клиент-мод, Windows)
+
+Если предпочитаешь Vencord вместо BetterDiscord: **`VencordTranslate-Setup.exe`** в [Releases](../../releases/latest) — наша сборка Vencord со встроенным плагином DiscordTranslate.
+
+1. Двойной клик по `VencordTranslate-Setup.exe` и кнопка **«Установить»**.
+2. Установщик закроет Discord, при наличии откатит инъекцию BetterDiscord (они конфликтуют), распакует Vencord в `%APPDATA%\Vencord\custom`, пропатчит Discord, включит **DiscordTranslate** в настройках Vencord и запустит Discord.
+3. Открой любой канал: переводы под сообщениями; настройки — кнопка **«Настройки»** в панели или Настройки Discord → **Vencord** → **Plugins** → **DiscordTranslate**.
+
+Ставь **что-то одно** — BetterDiscord (вариант 3) **или** Vencord (вариант 4), вместе не надо.
+Примечания: Vencord внутри — наша кастомная сборка-снапшот (GPL-3.0; исходники плагина и установщика — в `desktop/vencord/` этого репозитория, см. `GPL-NOTICE.md`). Автообновлений нет — после обновлений Discord/Vencord запусти `VencordTranslate-Setup.exe` заново. Клиент-мод — на свой риск.
 
 ## Приватность
 

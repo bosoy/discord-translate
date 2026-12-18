@@ -2,6 +2,11 @@
 
 ## Приложение Discord (десктоп, Windows)
 
+### 1.0.1 — Vencord
+- отдельный пользовательский плагин для Vencord (`src/userplugins/discordTranslate`): тот же `content.js` + `native.ts` (движки Google/MyMemory/AI/DeepL/Yandex/Azure в NodeJS main process — CSP/CORS Discord не мешают; автоскан Google-эндпоинтов), настройки в `localStorage`, модалка «Настройки», `stop()` с полным снятием
+- установщик в один клик `VencordTranslate-Setup.exe`: собранный Vencord `dist` с плагином + официальный `VencordInstallerCli.exe` (v1.5.3); закрывает Discord, откатывает инъекцию BetterDiscord при наличии, распаковывает в `%APPDATA%\Vencord\custom`, патчит Discord (dev-install), включает `DiscordTranslate` в `%APPDATA%\Vencord\settings\settings.json`, запускает Discord
+- исходники плагина/установщика — `desktop/vencord/` (GPL-3.0, `GPL-NOTICE.md`); BetterDiscord и Vencord — на выбор, вместе не ставить
+
 ### 1.0.0
 - плагин **DiscordTranslate** для BetterDiscord: перевод ленты под сообщениями, панель «Перевести / Оригинал / Оценить перевод / Отправить перевод / Настройки», движки Google, MyMemory, AI (без ключей) и DeepL / Yandex / Azure (по своим ключам), 44 языка, настройки внутри Discord (`BdApi.Data`, `BdApi.Net.fetch`)
 - таймауты сетевых запросов (Google/MyMemory 15 с, DeepL/Yandex/Azure 20 с, AI 30 с) и тост ошибок исходящего перевода
